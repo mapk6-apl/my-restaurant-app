@@ -69,3 +69,24 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
     return baseStyles;
   };
+
+    return (
+    <Pressable
+      style={({ pressed }) => [
+        ...getButtonStyles(),
+        pressed && !disabled && !isLoading ? styles.pressed : null,
+      ]}
+      onPress={onPress}
+      disabled={disabled || isLoading}
+    >
+      {isLoading ? (
+        <ActivityIndicator
+          size="small"
+          color={variant === 'outline' ? '#0F172A' : '#FFFFFF'}
+        />
+      ) : (
+        <Text style={getTextStyles()}>{title}</Text>
+      )}
+    </Pressable>
+  );
+};
