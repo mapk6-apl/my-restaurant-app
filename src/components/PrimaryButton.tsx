@@ -27,3 +27,31 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   style,
   textStyle,
 }) => {
+  const getButtonStyles = (): ViewStyle[] => {
+    const baseStyles: ViewStyle[] = [styles.button];
+
+    switch (variant) {
+      case 'secondary':
+        baseStyles.push(styles.secondaryButton);
+        break;
+      case 'danger':
+        baseStyles.push(styles.dangerButton);
+        break;
+      case 'outline':
+        baseStyles.push(styles.outlineButton);
+        break;
+      default:
+        baseStyles.push(styles.primaryButton);
+        break;
+    }
+
+    if (disabled || isLoading) {
+      baseStyles.push(styles.disabledButton);
+    }
+
+    if (style) {
+      baseStyles.push(style);
+    }
+
+    return baseStyles;
+  };
