@@ -55,3 +55,17 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
     return baseStyles;
   };
+
+    const getTextStyles = (): TextStyle[] => {
+    const baseStyles: TextStyle[] = [styles.buttonText];
+
+    if (variant === 'outline') {
+      baseStyles.push(styles.outlineButtonText);
+    }
+
+    if (textStyle) {
+      baseStyles.push(textStyle);
+    }
+
+    return baseStyles;
+  };
