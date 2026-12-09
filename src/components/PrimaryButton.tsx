@@ -17,3 +17,13 @@ interface PrimaryButtonProps {
   style?: ViewStyle;
   textStyle?: TextStyle;
 }
+
+export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
+  title,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  isLoading = false,
+  style,
+  textStyle,
+}) => {
