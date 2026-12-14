@@ -2,3 +2,21 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, } 
 import { doc, setDoc, getDoc } from 'firebase/firestore'; 
 import { auth, db } from './firebase'; 
 import { User, UserRole } from '../types/restaurant';
+
+// Registers a new user with Firebase Auth and saves their profile & role in Firestore.
+export const registerUser = async (
+  email: string,
+  pass: string,
+  name: string,
+  role: UserRole = 'customer'
+): Promise<User> => {
+  // 1. Create account in Firebase Authentication
+  const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+  const uid = userCredential.user.uid;
+
+  const userData: User = {
+    id: uid,
+    email,
+    name,
+    role,
+  };
