@@ -41,3 +41,14 @@ export const validatePhone = (phone: string): string | null => {
   return null;
 };
 
+// Validates required text inputs (ex. full name or address).
+export const validateRequired = (
+  value: string,
+  fieldName: string
+): string | null => {
+  if (!value || !value.trim()) {
+    return `${fieldName} is required.`;
+  }
+
+  return null;
+};
