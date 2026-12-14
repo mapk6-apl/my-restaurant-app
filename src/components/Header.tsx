@@ -8,3 +8,10 @@ interface HeaderProps {
   showBack?: boolean;
   rightAction?: React.ReactNode;
 }
+
+export const Header: React.FC<HeaderProps> = ({
+  title,
+  showBack = false,
+  rightAction,
+}) => {
+  const router = useRouter();
