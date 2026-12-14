@@ -10,6 +10,7 @@ export const registerUser = async (
   name: string,
   role: UserRole = 'customer'
 ): Promise<User> => {
+
   // 1. Create account in Firebase Authentication
   const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
   const uid = userCredential.user.uid;
@@ -20,3 +21,12 @@ export const registerUser = async (
     name,
     role,
   };
+
+    // 2. Persist user document record in Firestore 'users' collection
+  await setDoc(doc(db, 'users', uid), {
+    ...userData,
+    createdAt: new Date().toISOString(),
+  });
+
+  return userData;
+};
