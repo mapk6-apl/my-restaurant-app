@@ -25,4 +25,19 @@ export const validatePassword = (password: string): string | null => {
   return null;
 };
 
+/**
+ * Validates customer phone numbers (digits, spaces, dashes, optional + prefix).
+ */
+export const validatePhone = (phone: string): string | null => {
+  if (!phone.trim()) {
+    return 'Phone number is required.';
+  }
+
+  const phoneRegex = /^\+?[0-9\s\-]{7,15}$/;
+  if (!phoneRegex.test(phone.trim())) {
+    return 'Please enter a valid phone number.';
+  }
+
+  return null;
+};
 
