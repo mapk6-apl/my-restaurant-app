@@ -50,3 +50,21 @@ export const loginUser = async (
   return userProfile;
 };
 
+// Fetches user profile document (including role) from Firestore by UID.
+export const getUserProfile = async (uid: string): Promise<User | null> => {
+  const userDocRef = doc(db, 'users', uid);
+  const userSnap = await getDoc(userDocRef);
+
+  if (userSnap.exists()) {
+    const data = userSnap.data();
+    return {
+      id: uid,
+      email: data.email,
+      name: data.name,
+      role: data.role as UserRole,
+    };
+  }
+
+  return null;
+};
+
