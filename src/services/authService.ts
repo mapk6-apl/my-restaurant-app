@@ -30,3 +30,13 @@ export const registerUser = async (
 
   return userData;
 };
+
+// Logs in an existing user and fetches their profile & role from Firestore.
+export const loginUser = async (
+  email: string,
+  pass: string
+): Promise<User> => {
+  // 1. Authenticate credentials with Firebase Auth
+  const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+  const uid = userCredential.user.uid;
+
