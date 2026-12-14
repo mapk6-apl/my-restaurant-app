@@ -40,3 +40,13 @@ export const loginUser = async (
   const userCredential = await signInWithEmailAndPassword(auth, email, pass);
   const uid = userCredential.user.uid;
 
+    // 2. Fetch role & profile details from Firestore
+  const userProfile = await getUserProfile(uid);
+
+  if (!userProfile) {
+    throw new Error('User record not found in Firestore.');
+  }
+
+  return userProfile;
+};
+
