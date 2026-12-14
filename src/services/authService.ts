@@ -68,3 +68,9 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
   return null;
 };
 
+// Signs out the active user session.
+export const logoutUser = async (): Promise<void> => {
+  await signOut(auth);
+};
+
+
