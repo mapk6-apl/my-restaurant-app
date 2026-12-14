@@ -44,3 +44,44 @@ export const Header: React.FC<HeaderProps> = ({
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  container: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+  },
+  leftContainer: {
+    width: 40,
+    alignItems: 'flex-start',
+  },
+  title: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  rightContainer: {
+    width: 40,
+    alignItems: 'flex-end',
+  },
+  backButton: {
+    padding: 4,
+  },
+  backButtonText: {
+    fontSize: 22,
+    color: '#0F172A',
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+});
