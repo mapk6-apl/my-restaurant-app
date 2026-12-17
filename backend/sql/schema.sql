@@ -1,8 +1,8 @@
--- Run once on an empty database. All amounts are in South African cents.
 BEGIN;
 
 CREATE TABLE users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- The Google ID stays the same when the user changes their email.
   google_id text UNIQUE NOT NULL,
   email text NOT NULL,
   name text NOT NULL,
@@ -25,6 +25,7 @@ CREATE TABLE payment_methods (
 );
 
 CREATE TABLE restaurant (
+  -- Only one restaurant can have a record because the only allowed ID is 1.
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   name text NOT NULL,
   address text NOT NULL,
@@ -45,16 +46,19 @@ CREATE TABLE menu_items (
   name text NOT NULL,
   description text NOT NULL,
   image_url text NOT NULL,
+  -- R45.50 is stored as 4550 cents.
   price_cents integer NOT NULL CHECK (price_cents >= 0),
   available boolean NOT NULL DEFAULT true
 );
 
 CREATE TABLE item_options (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- Deleting a menu item also removes its customisation options.
   menu_item_id uuid NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
   option_group text NOT NULL,
   name text NOT NULL,
   extra_cents integer NOT NULL DEFAULT 0 CHECK (extra_cents >= 0),
+  -- Each option name can appear only once per group on the same item.
   UNIQUE (menu_item_id, option_group, name)
 );
 
@@ -66,6 +70,7 @@ CREATE TABLE orders (
   contact_phone text NOT NULL,
   subtotal_cents integer NOT NULL CHECK (subtotal_cents >= 0),
   delivery_fee_cents integer NOT NULL CHECK (delivery_fee_cents >= 0),
+  -- PostgreSQL adds the delivery fee to the subtotal automatically.
   total_cents integer GENERATED ALWAYS AS (subtotal_cents + delivery_fee_cents) STORED,
   stripe_payment_intent_id text UNIQUE,
   payment_status text NOT NULL DEFAULT 'unpaid'
@@ -75,10 +80,11 @@ CREATE TABLE orders (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Keep the original names and prices on receipts when menu items change.
+-- Receipts keep the checkout price even if the menu price changes.
 CREATE TABLE order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  -- Deleting the menu item clears only its ID here.
   menu_item_id uuid REFERENCES menu_items(id) ON DELETE SET NULL,
   name text NOT NULL,
   base_price_cents integer NOT NULL CHECK (base_price_cents >= 0),
@@ -94,6 +100,7 @@ CREATE TABLE order_item_options (
 );
 
 CREATE INDEX customer_orders ON orders (user_id, created_at DESC);
+-- This index speeds up status searches for paid orders only.
 CREATE INDEX order_queue ON orders (status, created_at) WHERE payment_status = 'paid';
 CREATE INDEX order_items_by_order ON order_items (order_id);
 CREATE INDEX options_by_order_item ON order_item_options (order_item_id);
