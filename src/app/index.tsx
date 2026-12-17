@@ -26,6 +26,7 @@ export default function WelcomeScreen() {
       </ScrollView>
       <View style={styles.footer}>
         <PrimaryButton title="Get started   ›" onPress={start} />
+        <PrimaryButton title="Browse menu" variant="secondary" onPress={() => router.push('/(customer)/categories')} />
       </View>
     </SafeAreaView>
   );
@@ -36,5 +37,5 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'space-evenly', gap: 20, padding: 14 },
   copy: { gap: 16, paddingHorizontal: 10 },
   photo: { width: '100%', maxWidth: 480, aspectRatio: 1, alignSelf: 'center', borderRadius: 16 },
-  footer: { width: '100%', maxWidth: 500, alignSelf: 'center', padding: 20 },
+  footer: { gap: 10, width: '100%', maxWidth: 500, alignSelf: 'center', padding: 20 },
 });

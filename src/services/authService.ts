@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import type { User } from '../types/restaurant';
-import { api } from './api';
+import { api, ApiError } from './api';
 
 type Session = { user: User; token: string };
 type Registration = Omit<User, 'id' | 'role'> & { password: string };
@@ -24,4 +24,17 @@ export function registerUser(details: Registration) {
 
 export function logoutUser() {
   return SecureStore.deleteItemAsync('sombr.session');
+}
+
+export async function getCurrentUser() {
+  const token = await SecureStore.getItemAsync('sombr.session');
+  if (!token) return null;
+
+  try {
+    return await api<User>('/profile', { headers: { Authorization: `Bearer ${token}` } });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    await logoutUser();
+    return null;
+  }
 }

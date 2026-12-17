@@ -50,3 +50,14 @@ export interface Order {
   createdAt: string;
   deliveryAddress: string;
 }
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl: string;
+  available: boolean;
+  category: string;
+  basePriceCents: number;
+  priceCents: number;
+}
