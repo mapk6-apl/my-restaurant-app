@@ -36,6 +36,8 @@ export default function DashboardScreen() {
             <Text style={typography.label}>Sign out</Text>
           </Pressable>
         </View>
+        <PrimaryButton title={data ? `Live queue   ·   ${active}   ›` : 'Live queue   ›'}
+          onPress={() => router.push('/(admin)/queue')} />
         {!!error && <>
           <Text accessibilityRole="alert" style={typography.caption}>{error}</Text>
           <PrimaryButton title="Try again" variant="secondary" onPress={refresh} />
@@ -54,7 +56,8 @@ export default function DashboardScreen() {
           {queue.map(key => {
             const count = data.active[key] ?? 0;
             return (
-              <View key={key} style={styles.stage}>
+              <Pressable key={key} style={styles.stage} accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/(admin)/queue', params: { status: key } })}>
                 <View style={styles.row}>
                   <Text style={typography.body}>{stages[key]}</Text>
                   <Text style={typography.label}>{count}</Text>
@@ -62,7 +65,7 @@ export default function DashboardScreen() {
                 <View style={styles.track}>
                   <View style={[styles.bar, { width: `${100 * count / Math.max(active, 1)}%` }]} />
                 </View>
-              </View>
+              </Pressable>
             );
           })}
           <Text style={typography.caption}>South African time · Refreshes every 30 seconds</Text>

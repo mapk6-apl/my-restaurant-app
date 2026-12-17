@@ -36,7 +36,14 @@ router.get('/orders', async (req, res) => {
   try {
     const { rows } = await req.app.locals.db.query(`
       SELECT id, contact_name AS "contactName", status,
-             total_cents AS "totalCents", created_at AS "createdAt"
+             contact_phone AS "contactPhone", delivery_address AS "deliveryAddress",
+             total_cents AS "totalCents", created_at AS "createdAt",
+             ARRAY(
+               SELECT json_build_object('id', i.id, 'name', i.name, 'quantity', i.quantity,
+                 'options', COALESCE(string_agg(o.option_group || ': ' || o.name, ' · ' ORDER BY o.option_group), ''))
+               FROM order_items i LEFT JOIN order_item_options o ON o.order_item_id = i.id
+               WHERE i.order_id = orders.id GROUP BY i.id ORDER BY i.name, i.id
+             ) AS items
       FROM orders
       WHERE payment_status = 'paid' AND status <> 'completed'
       ORDER BY created_at, id

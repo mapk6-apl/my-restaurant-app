@@ -135,6 +135,10 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
     INSERT INTO pg_temp.order_item_options (order_item_id, option_group, name, extra_cents)
     SELECT id, 'Milk', 'Oat', 500 FROM item
   `, [id]);
+  const [ticket] = await get('admin/orders', token, 200);
+  assert.equal(ticket.deliveryAddress, 'Test');
+  assert.equal(ticket.items[0].name, 'Latte');
+  assert.equal(ticket.items[0].options, 'Milk: Oat');
   await get('orders', null, 401);
   assert.deepEqual(await get('orders', other.token, 200), []);
   await get('orders/' + id, other.token, 404);
@@ -144,14 +148,16 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   assert.equal(receipt.items[0].totalCents, 4500);
   assert.equal(receipt.items[0].options, 'Milk: Oat');
 
-  async function advance(bearer, status, expected) {
-    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/orders/${id}`, {
+  async function advance(bearer, status, expected, target = id) {
+    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/orders/${target}`, {
       method: 'PATCH',
       headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
     assert.equal(result.status, expected);
   }
+  const unpaid = await client.query("SELECT id FROM pg_temp.orders WHERE payment_status = 'unpaid'");
+  await advance(token, 'preparing', 409, unpaid.rows[0].id);
   await advance(other.token, 'preparing', 403);
   await advance(token, 'completed', 409);
   await advance(token, 'preparing', 200);
