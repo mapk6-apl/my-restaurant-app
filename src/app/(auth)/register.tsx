@@ -1,12 +1,13 @@
+import { AccountLink } from '../../components/AccountLink';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomInput } from '../../components/CustomInput';
 import { Header } from '../../components/Header';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { registerUser } from '../../services/authService';
-import { colors } from '../../theme';
+import { colors, typography } from '../../theme';
 import { validateEmail, validatePassword, validatePhone, validateRequired } from '../../utils/validation';
 
 export default function RegisterScreen() {
@@ -16,6 +17,10 @@ export default function RegisterScreen() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const passwordTips = [
+    { label: 'Use at least 12 characters', met: form.password.length >= 12 },
+    { label: 'Include at least 1 special character (!, @, #)', met: /[\p{P}\p{S}]/u.test(form.password) },
+  ];
   const errors = {
     name: validateRequired(form.name, 'First name'),
     surname: validateRequired(form.surname, 'Surname'),
@@ -63,11 +68,19 @@ export default function RegisterScreen() {
         <CustomInput label="Delivery address" autoComplete="street-address" {...field('address')} />
         <CustomInput label="Password" placeholder="At least 6 characters" secureTextEntry
           autoComplete="new-password" {...field('password')} />
+        <View style={{ gap: 4, marginBottom: 16 }}>
+          <Text style={typography.label}>Suggestions for a stronger password</Text>
+          {passwordTips.map(({ label, met }) => (
+            <Text key={label} style={met ? typography.label : typography.caption}
+              accessibilityLabel={met ? `Done. ${label}` : label}>
+              {met ? '✓' : '○'} {label}
+            </Text>
+          ))}
+        </View>
         <CustomInput label="Confirm password" secureTextEntry autoComplete="new-password"
           onSubmitEditing={submit} {...field('confirm')} />
         <PrimaryButton title="Create account" onPress={submit} isLoading={busy} />
-        <PrimaryButton title="Back to sign in" variant="secondary" disabled={busy}
-          style={{ marginTop: 12 }} onPress={() => router.replace('/(auth)/login')} />
+        <AccountLink disabled={busy} />
       </ScrollView>
     </SafeAreaView>
   );

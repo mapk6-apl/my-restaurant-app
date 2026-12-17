@@ -1,3 +1,4 @@
+import { AccountLink } from '../components/AccountLink';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +8,7 @@ import { colors, typography } from '../theme';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const start = () => router.push('/(auth)/login');
+  const start = () => router.push('/(auth)/register');
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -27,6 +28,7 @@ export default function WelcomeScreen() {
       <View style={styles.footer}>
         <PrimaryButton title="Get started   ›" onPress={start} />
         <PrimaryButton title="Browse menu" variant="secondary" onPress={() => router.push('/(customer)/categories')} />
+        <AccountLink fromWelcome />
       </View>
     </SafeAreaView>
   );

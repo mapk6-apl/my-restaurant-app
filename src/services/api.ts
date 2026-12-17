@@ -26,7 +26,15 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const url = getApiUrl() + path;
   const headers = new Headers(options.headers);
   if (options.body) headers.set('Content-Type', 'application/json');
-  const response = await fetch(url, { ...options, headers });
+  let response: Response;
+  try {
+    response = await fetch(url, { ...options, headers });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    throw new Error(__DEV__ && !process.env.EXPO_PUBLIC_API_URL
+      ? 'Can’t reach Sombr. Check that the API is running and both devices are on the same Wi-Fi.'
+      : 'Can’t reach Sombr. Check your connection and try again.');
+  }
   const data = await response.json();
   if (!response.ok) throw new ApiError(data.error || 'Request failed.', response.status);
   return data;

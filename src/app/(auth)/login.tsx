@@ -1,3 +1,4 @@
+import { AccountLink } from '../../components/AccountLink';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, typography } from '../../theme';
 import { Header } from '../../components/Header';
@@ -46,8 +47,7 @@ export default function LoginScreen() {
           secureTextEntry autoComplete="current-password" onSubmitEditing={handleLogin}
           error={submitted && passwordError || undefined} />
         <PrimaryButton title="Sign in   ›" onPress={handleLogin} isLoading={isLoading} />
-        <PrimaryButton title="Create account" variant="secondary" disabled={isLoading}
-          style={{ marginTop: 12 }} onPress={() => router.replace('/(auth)/register')} />
+        <AccountLink signUp disabled={isLoading} />
       </ScrollView>
     </SafeAreaView>
   );

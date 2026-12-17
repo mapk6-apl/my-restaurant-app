@@ -68,6 +68,10 @@ export default function MenuScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
+        onPress={() => router.dismissTo('/')} style={styles.back}>
+        <Text style={typography.title}>←</Text>
+      </Pressable>
       <FlatList
         data={visible}
         numColumns={2}
@@ -120,7 +124,8 @@ export default function MenuScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream },
-  content: { padding: 20, gap: 14 },
+  back: { width: 44, height: 44, marginLeft: 10, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
   header: { gap: 14 },
   cards: { justifyContent: 'space-between' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
