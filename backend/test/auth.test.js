@@ -54,4 +54,37 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   const wrong = await post('login', { ...account, password: 'incorrect' }, 401);
   const unknown = await post('login', { ...account, email: 'missing@example.com' }, 401);
   assert.deepEqual(wrong, unknown);
+
+  async function get(path, bearer, status) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/${path}`, {
+      headers: bearer ? { Authorization: 'Bearer ' + bearer } : {},
+    });
+    assert.equal(response.status, status, path);
+    return response.json();
+  }
+
+  await get('profile', null, 401);
+  await get('profile', token + 'bad', 401);
+  const expired = jwt.sign({ sub: user.id, exp: 1 }, process.env.JWT_SECRET);
+  await get('profile', expired, 401);
+  assert.deepEqual(await get('profile?role=admin', login.token, 200), user);
+  await get('admin/orders', null, 401);
+  await get('admin/orders', token, 403);
+
+  await client.query('CREATE TEMP TABLE orders (LIKE public.orders INCLUDING ALL) ON COMMIT DROP');
+  await client.query(`
+    INSERT INTO pg_temp.orders (user_id, delivery_address, contact_name, contact_phone,
+                                subtotal_cents, delivery_fee_cents, payment_status, status)
+    VALUES ($1, 'Test', 'Alex', '000', 4500, 2000, 'paid', 'pending'),
+           ($1, 'Test', 'Alex', '000', 4500, 2000, 'unpaid', 'pending'),
+           ($1, 'Test', 'Alex', '000', 4500, 2000, 'paid', 'completed')
+  `, [user.id]);
+  await client.query("UPDATE pg_temp.users SET role = 'admin' WHERE id = $1", [user.id]);
+  const queue = await get('admin/orders', token, 200);
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].totalCents, 6500);
+  await client.query("UPDATE pg_temp.users SET role = 'customer' WHERE id = $1", [user.id]);
+  await get('admin/orders', token, 403);
+  await client.query('DELETE FROM pg_temp.users WHERE id = $1', [user.id]);
+  await get('profile', token, 401);
 });
