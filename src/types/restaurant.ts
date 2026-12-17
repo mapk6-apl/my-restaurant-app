@@ -33,7 +33,10 @@ export interface User {
   id: string;
   email: string;
   role: UserRole;
-  name?: string;
+  name: string;
+  surname: string;
+  phone: string;
+  address: string;
 }
 
 export type OrderStatus = 'pending' | 'preparing' | 'out_for_delivery' | 'completed';
