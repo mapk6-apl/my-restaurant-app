@@ -71,6 +71,39 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   await get('admin/orders', null, 401);
   await get('admin/orders', token, 403);
 
+  async function update(data, status, bearer = token) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer },
+      body: JSON.stringify(data),
+    });
+    assert.equal(response.status, status);
+    return response.json();
+  }
+
+  await update({ name: 'Sam' }, 401, expired);
+  await update({ role: 'admin' }, 400);
+  await update({ address: '  ' }, 400);
+  await update({ phone: 'abc' }, 400);
+  await update({ email: 'invalid' }, 400);
+  const other = await post('register', { ...account, email: 'other@example.com' }, 201);
+  await update({ id: other.user.id, name: 'Sam' }, 400);
+  // A rejected duplicate email would otherwise abort the whole test transaction.
+  await client.query('SAVEPOINT duplicate_email');
+  await update({ email: 'OTHER@example.com' }, 409);
+  await client.query('ROLLBACK TO duplicate_email');
+  const moved = await update({ address: ' 12 Main Road ' }, 200);
+  assert.deepEqual(moved, { ...user, address: '12 Main Road' });
+  const changed = await update({
+    name: 'Sam', surname: 'Green', email: ' SAM@example.com ', phone: '+27 82 111 2222',
+  }, 200);
+  assert.deepEqual(changed, {
+    ...moved, name: 'Sam', surname: 'Green', email: 'sam@example.com', phone: '+27821112222',
+  });
+  assert.deepEqual(await get('profile', other.token, 200), other.user);
+  const signedIn = await post('login', { email: changed.email, password: account.password }, 200);
+  assert.deepEqual(signedIn.user, changed);
+
   await client.query('CREATE TEMP TABLE orders (LIKE public.orders INCLUDING ALL) ON COMMIT DROP');
   await client.query(`
     INSERT INTO pg_temp.orders (user_id, delivery_address, contact_name, contact_phone,

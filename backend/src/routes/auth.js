@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { validEmail, normalisePhone } from '../profileValidation.js';
 
 const router = Router();
 const userFields = 'id, name, surname, email, phone, address, role';
@@ -22,7 +23,7 @@ function credentials(req, res, next) {
     return res.status(503).json({ error: 'Sign-in is not configured.' });
   }
   const { email, password } = req.body ?? {};
-  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+  if (!validEmail(email)) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
   }
   // bcrypt ignores bytes after the first 72.
@@ -47,8 +48,8 @@ router.post('/register', credentials, async (req, res) => {
   if (![name, surname, phone, address].every(value => typeof value === 'string' && value.trim())) {
     return res.status(400).json({ error: 'Enter your name, surname, phone number and address.' });
   }
-  const number = phone.replace(/[ -]/g, '');
-  if (!/^\+?\d{7,15}$/.test(number)) {
+  const number = normalisePhone(phone);
+  if (!number) {
     return res.status(400).json({ error: 'Enter a valid phone number.' });
   }
 

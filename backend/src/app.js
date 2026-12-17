@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import menuRoutes from './routes/menu.js';
 import authRoutes from './routes/auth.js';
 import adminRoutes from './routes/admin.js';
-import { requireUser } from './middleware/auth.js';
+import profileRoutes from './routes/profile.js';
 
 const app = express();
 
@@ -14,9 +14,7 @@ app.use('/api/menu', menuRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
-app.get('/api/profile', requireUser, (req, res) => {
-  res.json(req.user);
-});
+app.use('/api/profile', profileRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
