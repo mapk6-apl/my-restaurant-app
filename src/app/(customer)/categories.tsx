@@ -4,12 +4,11 @@ import { lineTotal } from '../../store/slices/cartSlice';
 import { rand } from '../../utils/formatters';
 import { useRouter } from 'expo-router';
 import { useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoodCard } from '../../components/FoodCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { api } from '../../services/api';
-import { logoutUser } from '../../services/authService';
 import { colors, typography } from '../../theme';
 import type { MenuItem } from '../../types/restaurant';
 
@@ -17,7 +16,7 @@ const filters = ['All', 'Coffee', 'Food', 'Iced'];
 
 export default function MenuScreen() {
   const router = useRouter();
-  const user = useContext(CustomerContext);
+  const user = useContext(CustomerContext)?.user;
   const cart = useCart();
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + lineTotal(line), 0);
@@ -46,14 +45,9 @@ export default function MenuScreen() {
     setAttempt(value => value + 1);
   }
 
-  async function handleAccount() {
-    if (!user) return router.replace('/(auth)/login');
-    try {
-      await logoutUser();
-      router.dismissTo('/');
-    } catch {
-      Alert.alert('Could not sign out', 'Please try again.');
-    }
+  function handleAccount() {
+    if (user) router.push('/(customer)/profile');
+    else router.replace('/(auth)/login');
   }
 
   const query = search.trim().toLowerCase();
@@ -82,11 +76,9 @@ export default function MenuScreen() {
           <View style={styles.header}>
             <View style={styles.row}>
               <Text style={typography.caption}>{user ? `Hello, ${user.name}` : 'Browse the menu'}</Text>
-              {!loading && !failed && (
-                <Pressable accessibilityRole="button" onPress={handleAccount} style={styles.action}>
-                  <Text style={typography.label}>{user ? 'Sign out' : 'Sign in'}</Text>
-                </Pressable>
-              )}
+              <Pressable accessibilityRole="button" onPress={handleAccount} style={styles.action}>
+                <Text style={typography.label}>{user ? 'My profile' : 'Sign in'}</Text>
+              </Pressable>
             </View>
             <Text style={typography.headline}>{'What would you\nlike today?'}</Text>
             <TextInput accessibilityLabel="Search menu" placeholder="Search coffee and food"

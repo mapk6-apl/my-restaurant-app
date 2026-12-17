@@ -38,3 +38,16 @@ export async function getCurrentUser() {
     return null;
   }
 }
+
+export type ProfileDetails = Pick<User, 'name' | 'surname' | 'email' | 'phone' | 'address'>;
+
+export async function updateProfile(changes: Partial<ProfileDetails>) {
+  const token = await SecureStore.getItemAsync('sombr.session');
+  if (!token) throw new ApiError('Please sign in again.', 401);
+
+  return api<User>('/profile', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(changes),
+  });
+}

@@ -59,7 +59,11 @@ export default function CustomerLayout() {
   }
 
   return (
-    <CustomerContext.Provider value={session.user}>
+    <CustomerContext.Provider value={session.user && {
+      user: session.user,
+      updateUser: user => setSession(current =>
+        current?.user?.id === user.id ? { ...current, user } : current),
+    }}>
       <Provider store={session.store}>
         <Stack screenOptions={{ headerShown: false }} />
       </Provider>
