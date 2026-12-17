@@ -2,17 +2,24 @@ BEGIN;
 
 CREATE TABLE users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  -- The Google ID stays the same when the user changes their email.
-  google_id text UNIQUE NOT NULL,
+  google_id text UNIQUE,
   email text NOT NULL,
+  password_hash text,
   name text NOT NULL,
   surname text NOT NULL,
   phone text NOT NULL,
   address text NOT NULL,
   role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
   stripe_customer_id text UNIQUE,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  -- Each account needs at least one sign-in method.
+  CONSTRAINT users_sign_in CHECK (
+    NULLIF(trim(password_hash), '') IS NOT NULL OR NULLIF(trim(google_id), '') IS NOT NULL
+  )
 );
+
+-- Email addresses with different capitalisation belong to the same account.
+CREATE UNIQUE INDEX users_email_unique ON users (lower(trim(email)));
 
 CREATE TABLE payment_methods (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
