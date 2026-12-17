@@ -35,6 +35,13 @@ router.get('/', async (req, res) => {
   res.json(result.rows);
 });
 
+router.get('/:id/photo', async (req, res) => {
+  const { rows } = await req.app.locals.db.query(
+    'SELECT photo FROM menu_items WHERE id::text = $1', [req.params.id]);
+  if (!rows[0]?.photo) return res.sendStatus(404);
+  res.type('jpeg').set('X-Content-Type-Options', 'nosniff').send(rows[0].photo);
+});
+
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) {

@@ -1,3 +1,4 @@
+import adminMenu from './routes/adminMenu.js';
 import orderRoutes from './routes/orders.js';
 import cardRoutes from './routes/cards.js';
 import express from 'express';
@@ -10,6 +11,7 @@ import profileRoutes from './routes/profile.js';
 
 const app = express();
 
+app.use('/api/admin/menu', adminMenu);
 app.use(express.json());
 const menuPhotos = fileURLToPath(new URL('../public/menu/', import.meta.url));
 app.use('/images/menu', express.static(menuPhotos));

@@ -58,6 +58,7 @@ CREATE TABLE menu_items (
   name text NOT NULL,
   description text NOT NULL,
   image_url text NOT NULL,
+  photo bytea,
   -- R45.50 is stored as 4550 cents.
   price_cents integer NOT NULL CHECK (price_cents >= 0),
   available boolean NOT NULL DEFAULT true

@@ -38,6 +38,7 @@ export default function DashboardScreen() {
         </View>
         <PrimaryButton title={data ? `Live queue   ·   ${active}   ›` : 'Live queue   ›'}
           onPress={() => router.push('/(admin)/queue')} />
+        <PrimaryButton title="Manage menu" variant="secondary" onPress={() => router.push('/(admin)/menu')} />
         {!!error && <>
           <Text accessibilityRole="alert" style={typography.caption}>{error}</Text>
           <PrimaryButton title="Try again" variant="secondary" onPress={refresh} />
