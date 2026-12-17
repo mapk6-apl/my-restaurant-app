@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { CustomerContext } from '../../store/customerContext';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +15,7 @@ import { colors, typography } from '../../theme';
 import { rand } from '../../utils/formatters';
 
 export default function CartScreen() {
+  const customer = useContext(CustomerContext);
   const lines = useCart();
   const dispatch = useDispatch();
   const subtotal = lines.reduce((sum, line) => sum + lineTotal(line), 0);
@@ -69,7 +72,12 @@ export default function CartScreen() {
           <Text style={typography.body}>Subtotal</Text>
           <Text style={typography.title}>{rand(subtotal)}</Text>
         </View>
-        <PrimaryButton title="Back to menu" onPress={() => router.dismissTo('/(customer)/categories')} />
+        {lines.length > 0 && (
+          <PrimaryButton title={customer ? 'Checkout   ›' : 'Sign in to checkout   ›'}
+            onPress={() => customer ? router.push('/(customer)/checkout')
+              : router.replace({ pathname: '/(auth)/login', params: { guestCart: '1' } })} />
+        )}
+        <PrimaryButton variant="secondary" title="Back to menu" onPress={() => router.dismissTo('/(customer)/categories')} />
       </View>
     </SafeAreaView>
   );

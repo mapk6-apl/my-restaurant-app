@@ -7,13 +7,14 @@ import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import { CustomInput } from '../../components/CustomInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { loginUser } from '../../services/authService';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { validateEmail, validatePassword } from '../../utils/validation';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const router = useRouter();
+  const { guestCart } = useLocalSearchParams<{ guestCart?: string }>();
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const emailError = validateEmail(email);
@@ -26,7 +27,11 @@ export default function LoginScreen() {
     setIsLoading(true);
     try {
       await loginUser(email.trim(), password);
-      router.replace('/(customer)/categories');
+      if (guestCart === '1') {
+        router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
+      } else {
+        router.replace('/(customer)/categories');
+      }
     } catch (error) {
       Alert.alert('Sign in failed', error instanceof Error ? error.message : 'Please try again.');
     } finally {
@@ -47,7 +52,7 @@ export default function LoginScreen() {
           secureTextEntry autoComplete="current-password" onSubmitEditing={handleLogin}
           error={submitted && passwordError || undefined} />
         <PrimaryButton title="Sign in   ›" onPress={handleLogin} isLoading={isLoading} />
-        <AccountLink signUp disabled={isLoading} />
+        <AccountLink guestCart={guestCart === '1'} signUp disabled={isLoading} />
       </ScrollView>
     </SafeAreaView>
   );

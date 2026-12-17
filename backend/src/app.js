@@ -1,5 +1,6 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
+import checkoutRoutes from './routes/checkout.js';
 import menuRoutes from './routes/menu.js';
 import authRoutes from './routes/auth.js';
 import adminRoutes from './routes/admin.js';
@@ -10,6 +11,7 @@ const app = express();
 app.use(express.json());
 const menuPhotos = fileURLToPath(new URL('../public/menu/', import.meta.url));
 app.use('/images/menu', express.static(menuPhotos));
+app.use('/api/checkout', checkoutRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);

@@ -1,5 +1,5 @@
 import { AccountLink } from '../../components/AccountLink';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { validateEmail, validatePassword, validatePhone, validateRequired } from
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { guestCart } = useLocalSearchParams<{ guestCart?: string }>();
   const [form, setForm] = useState({
     name: '', surname: '', email: '', phone: '', address: '', password: '', confirm: '',
   });
@@ -47,7 +48,11 @@ export default function RegisterScreen() {
     try {
       const { name, surname, email, phone, address, password } = form;
       await registerUser({ name, surname, email, phone, address, password });
-      router.replace('/(customer)/categories');
+      if (guestCart === '1') {
+        router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
+      } else {
+        router.replace('/(customer)/categories');
+      }
     } catch (error) {
       Alert.alert('Could not create account', error instanceof Error ? error.message : 'Please try again.');
     } finally {
@@ -80,7 +85,7 @@ export default function RegisterScreen() {
         <CustomInput label="Confirm password" secureTextEntry autoComplete="new-password"
           onSubmitEditing={submit} {...field('confirm')} />
         <PrimaryButton title="Create account" onPress={submit} isLoading={busy} />
-        <AccountLink disabled={busy} />
+        <AccountLink guestCart={guestCart === '1'} disabled={busy} />
       </ScrollView>
     </SafeAreaView>
   );
