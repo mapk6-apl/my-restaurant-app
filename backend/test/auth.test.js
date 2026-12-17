@@ -116,6 +116,14 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   const queue = await get('admin/orders', token, 200);
   assert.equal(queue.length, 1);
   assert.equal(queue[0].totalCents, 6500);
+  await get('admin/dashboard', null, 401);
+  await get('admin/dashboard', other.token, 403);
+  const dashboard = await get('admin/dashboard', token, 200);
+  assert.equal(dashboard.days.length, 7);
+  assert.equal(dashboard.days.at(-1).orders, 2);
+  assert.equal(dashboard.days.at(-1).salesCents, 13000);
+  assert.equal(dashboard.days[0].salesCents, 0);
+  assert.deepEqual(dashboard.active, { pending: 1 });
   const id = queue[0].id;
   await client.query('CREATE TEMP TABLE order_items (LIKE public.order_items INCLUDING ALL) ON COMMIT DROP');
   await client.query('CREATE TEMP TABLE order_item_options (LIKE public.order_item_options INCLUDING ALL) ON COMMIT DROP');
@@ -152,6 +160,7 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   await advance(token, 'completed', 200);
   assert.equal((await get('orders/' + id, token, 200)).status, 'completed');
   assert.deepEqual(await get('admin/orders', token, 200), []);
+  assert.deepEqual((await get('admin/dashboard', token, 200)).active, {});
   await client.query("UPDATE pg_temp.users SET role = 'customer' WHERE id = $1", [user.id]);
   await get('admin/orders', token, 403);
   await client.query('DELETE FROM pg_temp.users WHERE id = $1', [user.id]);

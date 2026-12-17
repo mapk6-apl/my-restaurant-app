@@ -26,8 +26,10 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     try {
-      await loginUser(email.trim(), password);
-      if (guestCart === '1') {
+      const user = await loginUser(email.trim(), password);
+      if (user.role === 'admin') {
+        router.replace('/(admin)/dashboard');
+      } else if (guestCart === '1') {
         router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
       } else {
         router.replace('/(customer)/categories');
