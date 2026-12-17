@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "db:check": "node --env-file-if-exists=.env src/checkDatabase.js",
+    "db:setup": "node --env-file-if-exists=.env src/setupDatabase.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "test": "node --test"
   },
