@@ -1,21 +1,24 @@
+import { router } from 'expo-router';
+import { rand } from '../utils/formatters';
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { imageUrl } from '../services/api';
 import { colors, typography } from '../theme';
 import type { MenuItem } from '../types/restaurant';
 
 export function FoodCard({ item }: { item: MenuItem }) {
   return (
-    <View style={styles.card}>
+    <Pressable style={styles.card} accessibilityRole="button" disabled={!item.available}
+      onPress={() => router.push({ pathname: '/(customer)/item/[id]', params: { id: item.id } })}>
       <Image source={{ uri: imageUrl(item.imageUrl) }} style={styles.photo} contentFit="cover" />
       <View style={styles.details}>
         <Text style={typography.label}>{item.name}</Text>
         <Text style={typography.caption}>{item.description}</Text>
         <Text style={item.available ? typography.label : styles.soldOut}>
-          {item.available ? `R${(item.priceCents / 100).toFixed(2)}` : 'Sold out'}
+          {item.available ? rand(item.priceCents) : 'Sold out'}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

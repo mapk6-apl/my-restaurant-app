@@ -1,3 +1,7 @@
+import { useDispatch } from 'react-redux';
+import { useCart } from '../../store/store';
+import { clearCart, lineTotal } from '../../store/slices/cartSlice';
+import { rand } from '../../utils/formatters';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -13,6 +17,10 @@ const filters = ['All', 'Coffee', 'Food', 'Iced'];
 
 export default function MenuScreen() {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const cart = useCart();
+  const count = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + lineTotal(line), 0);
   const [user, setUser] = useState<User | null>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [category, setCategory] = useState('All');
@@ -44,6 +52,7 @@ export default function MenuScreen() {
     if (!user) return router.replace('/(auth)/login');
     try {
       await logoutUser();
+      dispatch(clearCart());
       setUser(null);
     } catch {
       Alert.alert('Could not sign out', 'Please try again.');
@@ -99,6 +108,12 @@ export default function MenuScreen() {
           </View>
         ) : <Text style={typography.caption}>{items.length ? 'No matches. Try another filter or search.' : 'The menu is empty.'}</Text>}
       />
+      {count > 0 && (
+        <View style={{ padding: 16 }}>
+          <PrimaryButton title={`View cart (${count})   ·   ${rand(subtotal)}`}
+            onPress={() => router.push('/(customer)/cart')} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }

@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@reduxjs/toolkit": "^2.16.0",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
@@ -27,13 +28,14 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "react-redux": "^9.3.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
-    "typescript": "~6.0.3",
-    "eslint-config-expo": "~58.0.4"
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
