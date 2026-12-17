@@ -1,3 +1,4 @@
+import { colors } from '../theme';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -26,7 +27,8 @@ export const Header: React.FC<HeaderProps> = ({
                 styles.backButton,
                 pressed && styles.pressed,
               ]}
-              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
             >
               <Text style={styles.backButtonText}>←</Text>
             </Pressable>
@@ -47,9 +49,9 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cream,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: colors.latte,
   },
   container: {
     height: 56,
@@ -59,7 +61,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   leftContainer: {
-    width: 40,
+    width: 44,
     alignItems: 'flex-start',
   },
   title: {
@@ -67,18 +69,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 18,
     fontWeight: '700',
-    color: '#0F172A',
+    color: colors.espresso,
   },
   rightContainer: {
-    width: 40,
+    width: 44,
     alignItems: 'flex-end',
   },
   backButton: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   backButtonText: {
     fontSize: 22,
-    color: '#0F172A',
+    color: colors.espresso,
     fontWeight: '600',
   },
   pressed: {

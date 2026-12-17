@@ -1,3 +1,6 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, typography } from '../../theme';
+import { Header } from '../../components/Header';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import { CustomInput } from '../../components/CustomInput';
@@ -41,29 +44,31 @@ export default function LoginScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Text style={styles.brand}>sombr</Text>
-      <Text style={styles.heading}>{user ? `Welcome, ${user.name}` : 'Welcome back'}</Text>
-      {user ? (
-        <PrimaryButton title="Sign out" onPress={handleLogout} style={styles.button} />
-      ) : (
-        <>
-          <CustomInput label="Email" value={email} onChangeText={setEmail}
-            keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
-            autoComplete="email" error={submitted && emailError || undefined} />
-          <CustomInput label="Password" value={password} onChangeText={setPassword}
-            secureTextEntry autoComplete="current-password" onSubmitEditing={handleLogin}
-            error={submitted && passwordError || undefined} />
-          <PrimaryButton title="Sign in" onPress={handleLogin} isLoading={isLoading} style={styles.button} />
-        </>
-      )}
-    </ScrollView>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
+      <Header title="sombr" showBack />
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <Text style={typography.title}>{user ? `Welcome, ${user.name}` : 'Welcome back'}</Text>
+        <Text style={styles.subtitle}>{user ? user.email : 'Sign in to your sombr account.'}</Text>
+        {user ? (
+          <PrimaryButton title="Sign out" onPress={handleLogout} />
+        ) : (
+          <>
+            <CustomInput label="Email address" placeholder="alex@example.com" value={email} onChangeText={setEmail}
+              keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+              autoComplete="email" error={submitted && emailError || undefined} />
+            <CustomInput label="Password" placeholder="••••••••" value={password} onChangeText={setPassword}
+              secureTextEntry autoComplete="current-password" onSubmitEditing={handleLogin}
+              error={submitted && passwordError || undefined} />
+            <PrimaryButton title="Sign in   ›" onPress={handleLogin} isLoading={isLoading} />
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, justifyContent: 'center', padding: 24, backgroundColor: '#FFFCF6' },
-  brand: { color: '#38261D', fontSize: 36, fontWeight: '700', marginBottom: 48 },
-  heading: { color: '#38261D', fontSize: 26, fontWeight: '600', marginBottom: 24 },
-  button: { backgroundColor: '#38261D', borderRadius: 26, minHeight: 52 },
+  screen: { flex: 1, backgroundColor: colors.cream },
+  page: { flexGrow: 1, width: '100%', maxWidth: 500, alignSelf: 'center', padding: 24 },
+  subtitle: { ...typography.caption, marginTop: 8, marginBottom: 48 },
 });

@@ -1,74 +1,45 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  TextInputProps,
-} from 'react-native';
+import { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, type TextInputProps } from 'react-native';
+import { colors, typography } from '../theme';
 
 interface CustomInputProps extends TextInputProps {
   label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
   error?: string;
-  secureTextEntry?: boolean;
 }
 
-export const CustomInput: React.FC<CustomInputProps> = ({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  error,
-  secureTextEntry = false,
-  ...rest
-}) => {
+export function CustomInput({ label, error, style, onFocus, onBlur, ...props }: CustomInputProps) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={typography.label}>{label}</Text>
       <TextInput
-        style={[styles.input, error ? styles.inputError : null]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#717171"
-        secureTextEntry={secureTextEntry}
-        {...rest}
+        accessibilityLabel={label}
+        placeholderTextColor={colors.mocha}
+        selectionColor={colors.espresso}
+        {...props}
+        onFocus={event => { setFocused(true); onFocus?.(event); }}
+        onBlur={event => { setFocused(false); onBlur?.(event); }}
+        style={[styles.input, style, focused && styles.focused, !!error && styles.invalid]}
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-    width: '100%',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1E293B',
-    marginBottom: 6,
-  },
+  container: { marginBottom: 16, gap: 7 },
   input: {
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    borderColor: colors.oat,
+    borderRadius: 13,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 16,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
+    color: colors.espresso,
+    backgroundColor: colors.oat,
   },
-  inputError: {
-    borderColor: '#EF4444',
-  },
-  errorText: {
-    color: '#EF4444',
-    fontSize: 12,
-    marginTop: 4,
-  },
+  focused: { borderColor: colors.mocha },
+  invalid: { borderColor: colors.error },
+  error: { ...typography.caption, color: colors.error },
 });
