@@ -37,3 +37,9 @@ export function startCardPayment(cart: CartLine[], quote: Quote, address: string
 export function verifyCardPayment(orderId: string) {
   return checkout<{ orderId: string }>('verify', [], { orderId });
 }
+
+export async function fetchOrders<T>(path: string, signal: AbortSignal) {
+  const token = await SecureStore.getItemAsync('sombr.session');
+  if (!token) throw new ApiError('Please sign in again.', 401);
+  return api<T>('/orders' + path, { signal, headers: { Authorization: 'Bearer ' + token } });
+}

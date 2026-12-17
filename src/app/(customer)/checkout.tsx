@@ -100,7 +100,10 @@ function Review({ guest, defaultAddress }: { guest: boolean; defaultAddress: str
             <Text style={typography.body}>{address.trim()}</Text>
             {review && <Text style={typography.title}>{rand(review.quote.totalCents)}</Text>}
           </View>
-          <PrimaryButton title="Back to menu" onPress={() => router.dismissTo('/(customer)/categories')} />
+          <PrimaryButton title="Track order" onPress={() => router.replace({
+            pathname: '/(customer)/order/[id]', params: { id: receipt },
+          })} />
+          <PrimaryButton variant="secondary" title="Back to menu" onPress={() => router.dismissTo('/(customer)/categories')} />
         </View>
       </SafeAreaView>
     );

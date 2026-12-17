@@ -41,14 +41,18 @@ export interface User {
 
 export type OrderStatus = 'pending' | 'preparing' | 'out_for_delivery' | 'completed';
 
-export interface Order {
+export interface OrderSummary {
   id: string;
-  userId: string;
-  items: CartItem[];
-  totalAmount: number;
   status: OrderStatus;
   createdAt: string;
+  totalCents: number;
+}
+
+export interface Order extends OrderSummary {
+  subtotalCents: number;
+  deliveryFeeCents: number;
   deliveryAddress: string;
+  items: { id: string; name: string; quantity: number; options: string; totalCents: number }[];
 }
 
 export interface MenuItem {

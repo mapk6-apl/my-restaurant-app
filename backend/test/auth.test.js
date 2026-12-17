@@ -116,6 +116,42 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   const queue = await get('admin/orders', token, 200);
   assert.equal(queue.length, 1);
   assert.equal(queue[0].totalCents, 6500);
+  const id = queue[0].id;
+  await client.query('CREATE TEMP TABLE order_items (LIKE public.order_items INCLUDING ALL) ON COMMIT DROP');
+  await client.query('CREATE TEMP TABLE order_item_options (LIKE public.order_item_options INCLUDING ALL) ON COMMIT DROP');
+  await client.query(`
+    WITH item AS (
+      INSERT INTO pg_temp.order_items (order_id, name, base_price_cents, quantity)
+      VALUES ($1, 'Latte', 4000, 1) RETURNING id
+    )
+    INSERT INTO pg_temp.order_item_options (order_item_id, option_group, name, extra_cents)
+    SELECT id, 'Milk', 'Oat', 500 FROM item
+  `, [id]);
+  await get('orders', null, 401);
+  assert.deepEqual(await get('orders', other.token, 200), []);
+  await get('orders/' + id, other.token, 404);
+  const history = await get('orders', token, 200);
+  assert.deepEqual(history.map(order => order.status), ['pending', 'completed']);
+  const receipt = await get('orders/' + id, token, 200);
+  assert.equal(receipt.items[0].totalCents, 4500);
+  assert.equal(receipt.items[0].options, 'Milk: Oat');
+
+  async function advance(bearer, status, expected) {
+    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/orders/${id}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    assert.equal(result.status, expected);
+  }
+  await advance(other.token, 'preparing', 403);
+  await advance(token, 'completed', 409);
+  await advance(token, 'preparing', 200);
+  await advance(token, 'preparing', 409);
+  await advance(token, 'out_for_delivery', 200);
+  await advance(token, 'completed', 200);
+  assert.equal((await get('orders/' + id, token, 200)).status, 'completed');
+  assert.deepEqual(await get('admin/orders', token, 200), []);
   await client.query("UPDATE pg_temp.users SET role = 'customer' WHERE id = $1", [user.id]);
   await get('admin/orders', token, 403);
   await client.query('DELETE FROM pg_temp.users WHERE id = $1', [user.id]);

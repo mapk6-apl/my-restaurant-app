@@ -59,10 +59,18 @@ export default function MenuScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
-        onPress={() => router.dismissTo('/')} style={styles.back}>
-        <Text style={typography.title}>←</Text>
-      </Pressable>
+      <View style={styles.row}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
+          onPress={() => router.dismissTo('/')} style={styles.back}>
+          <Text style={typography.title}>←</Text>
+        </Pressable>
+        {user && (
+          <Pressable accessibilityRole="button" style={[styles.action, { marginRight: 20 }]}
+            onPress={() => router.push('/(customer)/orders')}>
+            <Text style={typography.label}>My orders</Text>
+          </Pressable>
+        )}
+      </View>
       <FlatList
         data={visible}
         numColumns={2}

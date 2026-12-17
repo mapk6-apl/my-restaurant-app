@@ -1,3 +1,4 @@
+import orderRoutes from './routes/orders.js';
 import cardRoutes from './routes/cards.js';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ app.use('/api/cards', cardRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use('/api/profile', profileRoutes);
