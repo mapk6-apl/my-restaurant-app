@@ -8,14 +8,16 @@ import { Header } from '../../../components/Header';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { QuantityPicker } from '../../../components/QuantityPicker';
 import { api, imageUrl } from '../../../services/api';
-import { addItem, lineTotal, type ItemDetails, type MenuOption } from '../../../store/slices/cartSlice';
+import { useCart } from '../../../store/store';
+import { addItem, type CartLine, lineTotal, type ItemDetails, type MenuOption } from '../../../store/slices/cartSlice';
 import { colors, typography } from '../../../theme';
 import { rand } from '../../../utils/formatters';
 
 const defaults: Record<string, string> = { Size: 'Medium', Milk: 'Whole', Sweetness: 'Regular' };
 
 export default function ItemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
+  const line = useCart().find(entry => entry.key === edit && entry.item.id === id);
   const [item, setItem] = useState<ItemDetails>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +33,7 @@ export default function ItemScreen() {
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       <Header title="sombr" showBack />
-      {item ? <Customise key={item.id} item={item} /> : failed ? (
+      {item ? <Customise key={edit ?? item.id} item={item} line={line} /> : failed ? (
         <View style={styles.block}>
           <Text style={typography.body}>Couldn’t load this item.</Text>
           <PrimaryButton title="Try again" onPress={() => {
@@ -44,18 +46,24 @@ export default function ItemScreen() {
   );
 }
 
-function Customise({ item }: { item: ItemDetails }) {
+function Customise({ item, line }: { item: ItemDetails; line?: CartLine }) {
   const dispatch = useDispatch();
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(line?.quantity ?? 1);
   const [choices, setChoices] = useState<Record<string, MenuOption>>({});
   const groups = Array.from(new Set([...Object.keys(defaults), ...item.options.map(option => option.group)]))
     .map(group => ({ group, options: item.options.filter(option => option.group === group) }))
     .filter(({ options }) => options.length > 0);
   const selected = groups.map(({ group, options }) =>
-    choices[group] ?? options.find(option => option.name === defaults[group]) ?? options[0]);
+    choices[group] ?? options.find(option => line?.options.some(saved => saved.id === option.id))
+    ?? options.find(option => option.name === defaults[group]) ?? options[0]);
   const selection = { item, options: selected, quantity };
 
   function addToCart() {
+    if (line) {
+      dispatch(addItem({ ...selection, replaces: line.key }));
+      router.back();
+      return;
+    }
     dispatch(addItem(selection));
     router.replace('/(customer)/cart');
   }
@@ -93,7 +101,7 @@ function Customise({ item }: { item: ItemDetails }) {
       </ScrollView>
       <View style={styles.block}>
         <PrimaryButton disabled={!item.available} onPress={addToCart}
-          title={item.available ? `Add to cart   ·   ${rand(lineTotal(selection))}` : 'Sold out'} />
+          title={item.available ? `${line ? 'Save changes' : 'Add to cart'}   ·   ${rand(lineTotal(selection))}` : 'Sold out'} />
       </View>
     </>
   );

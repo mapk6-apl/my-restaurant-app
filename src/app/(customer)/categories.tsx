@@ -1,27 +1,26 @@
-import { useDispatch } from 'react-redux';
+import { CustomerContext } from '../../store/customerContext';
 import { useCart } from '../../store/store';
-import { clearCart, lineTotal } from '../../store/slices/cartSlice';
+import { lineTotal } from '../../store/slices/cartSlice';
 import { rand } from '../../utils/formatters';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoodCard } from '../../components/FoodCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { api } from '../../services/api';
-import { getCurrentUser, logoutUser } from '../../services/authService';
+import { logoutUser } from '../../services/authService';
 import { colors, typography } from '../../theme';
-import type { MenuItem, User } from '../../types/restaurant';
+import type { MenuItem } from '../../types/restaurant';
 
 const filters = ['All', 'Coffee', 'Food', 'Iced'];
 
 export default function MenuScreen() {
   const router = useRouter();
-  const dispatch = useDispatch();
+  const user = useContext(CustomerContext);
   const cart = useCart();
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = cart.reduce((sum, line) => sum + lineTotal(line), 0);
-  const [user, setUser] = useState<User | null>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
@@ -31,11 +30,10 @@ export default function MenuScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api<MenuItem[]>('/menu'), getCurrentUser()])
-      .then(([menu, profile]) => {
+    api<MenuItem[]>('/menu')
+      .then(menu => {
         if (!active) return;
         setItems(menu);
-        setUser(profile);
       })
       .catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setLoading(false); });
@@ -52,8 +50,7 @@ export default function MenuScreen() {
     if (!user) return router.replace('/(auth)/login');
     try {
       await logoutUser();
-      dispatch(clearCart());
-      setUser(null);
+      router.dismissTo('/');
     } catch {
       Alert.alert('Could not sign out', 'Please try again.');
     }
