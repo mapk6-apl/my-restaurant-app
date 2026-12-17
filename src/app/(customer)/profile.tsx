@@ -1,3 +1,4 @@
+import { PaymentCards } from '../../components/PaymentCards';
 import { Redirect, router } from 'expo-router';
 import { useContext, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -104,6 +105,7 @@ function ProfileForm({ user, updateUser }: { user: User; updateUser: (user: User
         <CustomInput label="Delivery address" autoComplete="street-address" multiline {...field('address')} />
         {saved && <Text accessibilityRole="alert" style={styles.feedback}>Profile updated</Text>}
         <PrimaryButton title="Save changes" onPress={save} isLoading={busy} disabled={!Object.keys(changes).length} />
+        <PaymentCards disabled={busy} />
         <PrimaryButton title="Sign out" variant="secondary" onPress={signOut} disabled={busy} style={{ marginTop: 12 }} />
       </ScrollView>
     </SafeAreaView>

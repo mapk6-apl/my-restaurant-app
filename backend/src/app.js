@@ -1,3 +1,4 @@
+import cardRoutes from './routes/cards.js';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import checkoutRoutes from './routes/checkout.js';
@@ -11,6 +12,7 @@ const app = express();
 app.use(express.json());
 const menuPhotos = fileURLToPath(new URL('../public/menu/', import.meta.url));
 app.use('/images/menu', express.static(menuPhotos));
+app.use('/api/cards', cardRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/auth', authRoutes);

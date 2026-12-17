@@ -10,7 +10,6 @@ CREATE TABLE users (
   phone text NOT NULL,
   address text NOT NULL,
   role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
-  stripe_customer_id text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(),
   -- Each account needs at least one sign-in method.
   CONSTRAINT users_sign_in CHECK (
@@ -21,14 +20,20 @@ CREATE TABLE users (
 -- Email addresses with different capitalisation belong to the same account.
 CREATE UNIQUE INDEX users_email_unique ON users (lower(trim(email)));
 
-CREATE TABLE payment_methods (
+CREATE TABLE saved_cards (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  stripe_payment_method_id text UNIQUE NOT NULL,
+  signature text NOT NULL,
+  authorization_code text NOT NULL,
+  billing_email text NOT NULL,
   brand text NOT NULL,
   last_four text NOT NULL CHECK (last_four ~ '^[0-9]{4}$'),
-  expiry_month integer NOT NULL CHECK (expiry_month BETWEEN 1 AND 12),
-  expiry_year integer NOT NULL CHECK (expiry_year >= 2000)
+  UNIQUE (user_id, signature)
+);
+CREATE TABLE card_setups (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE restaurant (
@@ -79,7 +84,9 @@ CREATE TABLE orders (
   delivery_fee_cents integer NOT NULL CHECK (delivery_fee_cents >= 0),
   -- PostgreSQL adds the delivery fee to the subtotal automatically.
   total_cents integer GENERATED ALWAYS AS (subtotal_cents + delivery_fee_cents) STORED,
-  stripe_payment_intent_id text UNIQUE,
+  paystack_reference text UNIQUE,
+  paystack_url text,
+  checkout_hash text,
   payment_status text NOT NULL DEFAULT 'unpaid'
     CHECK (payment_status IN ('unpaid', 'paid', 'failed', 'refunded')),
   status text NOT NULL DEFAULT 'pending'

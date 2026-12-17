@@ -1,3 +1,4 @@
+import { PaymentCards } from '../../components/PaymentCards';
 import { AccountLink } from '../../components/AccountLink';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ export default function RegisterScreen() {
   const [form, setForm] = useState({
     name: '', surname: '', email: '', phone: '', address: '', password: '', confirm: '',
   });
+  const [registered, setRegistered] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const passwordTips = [
@@ -48,16 +50,30 @@ export default function RegisterScreen() {
     try {
       const { name, surname, email, phone, address, password } = form;
       await registerUser({ name, surname, email, phone, address, password });
-      if (guestCart === '1') {
-        router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
-      } else {
-        router.replace('/(customer)/categories');
-      }
+      setForm(current => ({ ...current, password: '', confirm: '' }));
+      setRegistered(true);
     } catch (error) {
       Alert.alert('Could not create account', error instanceof Error ? error.message : 'Please try again.');
     } finally {
       setBusy(false);
     }
+  }
+
+  if (registered) {
+    return (
+      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.cream }}>
+        <Header title="Account created" />
+        <ScrollView contentContainerStyle={{ padding: 24 }}>
+          <Text style={typography.title}>Add a card</Text>
+          <Text style={typography.caption}>You can also add one later in My profile.</Text>
+          <PaymentCards />
+          <PrimaryButton title={guestCart === '1' ? 'Continue to checkout' : 'Continue to menu'}
+            onPress={() => router.replace(guestCart === '1'
+              ? { pathname: '/(customer)/checkout', params: { guestCart } }
+              : '/(customer)/categories')} />
+        </ScrollView>
+      </SafeAreaView>
+    );
   }
 
   return (
