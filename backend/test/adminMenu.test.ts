@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import jwt from 'jsonwebtoken';
-import app from '../src/application.ts';
+import express from 'express';
+import { configureApp } from '../src/application.ts';
+
+const app = configureApp(express());
 
 test('admin menu changes and photo retrieval', { skip: !process.env.DATABASE_URL }, async t => {
   const { default: pool } = await import('../src/db.ts');

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
-import app from '../src/application.ts';
+import express from 'express';
+import { configureApp } from '../src/application.ts';
+
+const app = configureApp(express());
 
 test('GET /api/health returns the API status', async (t) => {
   const server = app.listen(0, '127.0.0.1');

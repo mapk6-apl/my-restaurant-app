@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import jwt from 'jsonwebtoken';
-import app from '../src/application.ts';
+import express from 'express';
+import { configureApp } from '../src/application.ts';
+
+const app = configureApp(express());
 
 test('card checkout requires a matching verified ZAR payment', async t => {
   process.env.JWT_SECRET = randomUUID();

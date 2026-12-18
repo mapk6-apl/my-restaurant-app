@@ -1,6 +1,9 @@
-import app from './application.ts';
+import express from 'express';
+import { configureApp } from './application.ts';
 import pool from './db.ts';
 
+const app = express();
+configureApp(app);
 app.locals.db = pool;
 
 if (process.env.VERCEL) {

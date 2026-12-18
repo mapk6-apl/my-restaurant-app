@@ -10,27 +10,26 @@ import authRoutes from './routes/auth.ts';
 import adminRoutes from './routes/admin.ts';
 import profileRoutes from './routes/profile.ts';
 
-const app = express();
+export function configureApp(app: express.Express) {
+  app.use('/api/admin/menu', adminMenu);
+  app.use(express.json());
+  restaurantRoutes(app);
+  // Vercel serves public files directly. Express serves the same paths locally.
+  if (!process.env.VERCEL) {
+    const menuPhotos = fileURLToPath(new URL('../public/images/menu/', import.meta.url));
+    app.use('/images/menu', express.static(menuPhotos));
+  }
+  app.use('/api/cards', cardRoutes);
+  app.use('/api/checkout', checkoutRoutes);
+  app.use('/api/menu', menuRoutes);
+  app.use('/api/auth', authRoutes);
+  app.use('/api/orders', orderRoutes);
+  app.use('/api/admin', adminRoutes);
 
-app.use('/api/admin/menu', adminMenu);
-app.use(express.json());
-restaurantRoutes(app);
-// Vercel serves public files directly. Express serves the same paths locally.
-if (!process.env.VERCEL) {
-  const menuPhotos = fileURLToPath(new URL('../public/images/menu/', import.meta.url));
-  app.use('/images/menu', express.static(menuPhotos));
+  app.use('/api/profile', profileRoutes);
+
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok' });
+  });
+  return app;
 }
-app.use('/api/cards', cardRoutes);
-app.use('/api/checkout', checkoutRoutes);
-app.use('/api/menu', menuRoutes);
-app.use('/api/auth', authRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/admin', adminRoutes);
-
-app.use('/api/profile', profileRoutes);
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-export default app;
