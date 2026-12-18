@@ -184,7 +184,18 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   await advance(token, 'preparing', 200);
   await advance(token, 'preparing', 409);
   await advance(token, 'out_for_delivery', 200);
+  await get('admin/history', other.token, 403);
+  await get('admin/history?days=-1', token, 400);
+  assert.equal((await get('admin/history', token, 200)).orders.length, 1);
   await advance(token, 'completed', 200);
+  const completed = await get('admin/history?search=' + id.slice(0, 8) + '&days=1', token, 200);
+  assert.equal(completed.orders.length, 1);
+  assert.equal(completed.orders[0].items[0].options, 'Milk: Oat');
+  assert.equal(completed.orders[0].items[0].totalCents, 4500);
+  assert.equal(completed.orders[0].deliveryFeeCents, 2000);
+  assert.equal(completed.hasMore, false);
+  assert.equal((await get('admin/history?search=alex', token, 200)).orders.length, 2);
+  assert.deepEqual((await get('admin/history?page=1', token, 200)).orders, []);
   assert.equal((await get('orders/' + id, token, 200)).status, 'completed');
   assert.deepEqual(await get('admin/orders', token, 200), []);
   assert.deepEqual((await get('admin/dashboard', token, 200)).active, {});

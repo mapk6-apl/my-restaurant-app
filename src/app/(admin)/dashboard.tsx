@@ -31,6 +31,7 @@ export default function DashboardScreen() {
         </View>
         <PrimaryButton title={data ? `Live queue   ·   ${active}   ›` : 'Live queue   ›'}
           onPress={() => router.push('/(admin)/queue')} />
+        <PrimaryButton title="Order history" variant="secondary" onPress={() => router.push('/(admin)/history')} />
         <PrimaryButton title="Manage menu" variant="secondary" onPress={() => router.push('/(admin)/menu')} />
         <PrimaryButton title="Restaurant details" variant="secondary"
           onPress={() => router.push('/(admin)/restaurant')} />

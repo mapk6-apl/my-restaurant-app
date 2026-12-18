@@ -32,25 +32,44 @@ router.get('/dashboard', async (req, res) => {
   }
 });
 
-router.get('/orders', async (req, res) => {
+router.get(['/orders', '/history'], async (req, res) => {
+  const history = req.path === '/history';
+  const { search = '', days = '0', page = '0' } = req.query;
+  if (history && (typeof search !== 'string' || search.length > 100 ||
+      typeof days !== 'string' || !['0', '1', '7', '30'].includes(days) ||
+      typeof page !== 'string' || !/^\d{1,6}$/.test(page))) {
+    return res.status(400).json({ error: 'Invalid history filters.' });
+  }
+  const pageSize = 20;
+  // Filter by the local date the order was placed, just like the sales chart.
+  const completed = `
+    AND status = 'completed'
+    AND ($2::int = 0 OR created_at >=
+      (((now() AT TIME ZONE 'Africa/Johannesburg')::date - ($2::int - 1))::timestamp AT TIME ZONE 'Africa/Johannesburg'))
+    AND (strpos(lower(contact_name), lower($1)) > 0 OR strpos(contact_phone, $1) > 0
+         OR strpos(id::text, lower($1)) > 0)
+    ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`;
+  const active = "AND status <> 'completed' ORDER BY created_at, id";
   try {
     const { rows } = await req.app.locals.db.query(`
       SELECT id, contact_name AS "contactName", status,
              contact_phone AS "contactPhone", delivery_address AS "deliveryAddress",
+             subtotal_cents AS "subtotalCents", delivery_fee_cents AS "deliveryFeeCents",
              total_cents AS "totalCents", created_at AS "createdAt",
              ARRAY(
                SELECT json_build_object('id', i.id, 'name', i.name, 'quantity', i.quantity,
+                 'totalCents', (i.base_price_cents + COALESCE(sum(o.extra_cents), 0)) * i.quantity,
                  'options', COALESCE(string_agg(o.option_group || ': ' || o.name, ' · ' ORDER BY o.option_group), ''))
                FROM order_items i LEFT JOIN order_item_options o ON o.order_item_id = i.id
                WHERE i.order_id = orders.id GROUP BY i.id ORDER BY i.name, i.id
              ) AS items
       FROM orders
-      WHERE payment_status = 'paid' AND status <> 'completed'
-      ORDER BY created_at, id
-    `);
+      WHERE payment_status = 'paid' ${history ? completed : active}
+    `, history ? [String(search).trim(), Number(days), pageSize + 1, Number(page) * pageSize] : []);
+    if (history) return res.json({ orders: rows.slice(0, pageSize), hasMore: rows.length > pageSize });
     res.json(rows);
   } catch {
-    res.status(503).json({ error: 'Could not load the order queue.' });
+    res.status(503).json({ error: 'Could not load orders.' });
   }
 });
 
