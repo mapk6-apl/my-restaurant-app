@@ -1,6 +1,7 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
-import { requireUser } from '../middleware/auth.js';
-import { cardCheckout, configured, verifyCardPayment } from '../paystack.js';
+import { requireUser } from '../middleware/auth.ts';
+import { cardCheckout, configured, verifyCardPayment } from '../paystack.ts';
 
 const router = Router();
 router.use(requireUser);
@@ -53,7 +54,7 @@ router.post('/confirm', async (req, res) => {
   res.json(saved.rows[0]);
 });
 
-router.use((error, req, res, next) => {
+router.use((error: NodeJS.ErrnoException & { status?: number }, req: Request, res: Response, next: NextFunction) => {
   res.status(503).json({ error: 'Could not access test cards. Please try again.' });
 });
 

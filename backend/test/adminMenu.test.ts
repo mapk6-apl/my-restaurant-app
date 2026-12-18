@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import jwt from 'jsonwebtoken';
-import app from '../src/app.js';
+import app from '../src/app.ts';
 
 test('admin menu changes and photo retrieval', { skip: !process.env.DATABASE_URL }, async t => {
-  const { default: pool } = await import('../src/db.js');
+  const { default: pool } = await import('../src/db.ts');
   const client = await pool.connect();
   app.locals.db = client;
   process.env.JWT_SECRET = randomUUID();
@@ -18,6 +18,9 @@ test('admin menu changes and photo retrieval', { skip: !process.env.DATABASE_URL
     await pool.end();
   });
   await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const { port } = address;
   await client.query('BEGIN');
   for (const table of ['users', 'menu_items', 'item_options']) {
     await client.query(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING ALL) ON COMMIT DROP`);
@@ -25,9 +28,9 @@ test('admin menu changes and photo retrieval', { skip: !process.env.DATABASE_URL
   const user = randomUUID();
   await client.query(`INSERT INTO pg_temp.users (id,name,surname,email,phone,address,password_hash)
     VALUES ($1,'Test','User','test@example.com','000','Test','mock')`, [user]);
-  const token = jwt.sign({}, process.env.JWT_SECRET, { subject: user, expiresIn: '1h' });
-  const origin = 'http://127.0.0.1:' + server.address().port;
-  async function send(method, path, body, status = 200) {
+  const token = jwt.sign({}, process.env.JWT_SECRET!, { subject: user, expiresIn: '1h' });
+  const origin = 'http://127.0.0.1:' + port;
+  async function send(method: string, path: string, body?: unknown, status = 200) {
     const result = await fetch(origin + '/api/admin/menu' + path, {
       method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

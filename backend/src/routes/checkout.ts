@@ -1,15 +1,31 @@
+import type { PoolClient } from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
-import { cardCheckout, chargeSavedCard, configured, verifyCardPayment } from '../paystack.js';
+import { cardCheckout, chargeSavedCard, configured, verifyCardPayment } from '../paystack.ts';
 import { Router } from 'express';
-import { requireUser } from '../middleware/auth.js';
+import { requireUser } from '../middleware/auth.ts';
 
 const router = Router();
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
-export async function quoteCart(db, lines) {
+interface MenuRow {
+  id: string;
+  name: string;
+  price_cents: number;
+  option_id: string | null;
+  option_group: string | null;
+  option_name: string | null;
+  extra_cents: number | null;
+  delivery_fee_cents: number | null;
+}
+
+interface MenuDatabase {
+  query(sql: string, params: [string[]]): Promise<{ rows: MenuRow[] }>;
+}
+
+export async function quoteCart(db: MenuDatabase, lines: unknown) {
   if (!Array.isArray(lines) || !lines.length || lines.some(line =>
     !uuid.test(line?.id) || !Number.isSafeInteger(line.quantity) || line.quantity < 1 ||
-    !Array.isArray(line.optionIds) || line.optionIds.some(id => !uuid.test(id)))) return null;
+    !Array.isArray(line.optionIds) || line.optionIds.some((id: unknown) => typeof id !== 'string' || !uuid.test(id)))) return null;
 
   // Fetch current prices and options together, including items with no extras.
   const { rows } = await db.query(`
@@ -32,7 +48,7 @@ export async function quoteCart(db, lines) {
       const option = matches.find(row => row.option_id === id);
       if (!option || !groups.delete(option.option_group)) return null;
       options.push(option);
-      price += option.extra_cents;
+      price += option.extra_cents ?? 0;
     }
     if (groups.size) return null;
     const total = price * line.quantity;
@@ -60,7 +76,9 @@ router.post('/quote', requireUser, async (req, res) => {
 });
 
 
-async function saveItems(db, orderId, items) {
+type CartQuote = NonNullable<Awaited<ReturnType<typeof quoteCart>>>;
+
+async function saveItems(db: PoolClient, orderId: string, items: CartQuote['items']) {
   for (const { item, quantity, options } of items) {
     const { rows } = await db.query(`
       INSERT INTO order_items (order_id, menu_item_id, name, base_price_cents, quantity)

@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { requireUser } from '../middleware/auth.js';
-import { validEmail, normalisePhone } from '../profileValidation.js';
+import { requireUser } from '../middleware/auth.ts';
+import { validEmail, normalisePhone } from '../profileValidation.ts';
 
 const router = Router();
 const editable = ['name', 'surname', 'email', 'phone', 'address'];
@@ -46,7 +46,7 @@ router.patch('/', async (req, res) => {
     res.json(rows[0]);
   } catch (error) {
     // Email is the only editable field with a unique index.
-    if (error.code === '23505') {
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
       return res.status(409).json({ error: 'That email is already registered.' });
     }
     res.status(503).json({ error: 'Could not update your profile.' });

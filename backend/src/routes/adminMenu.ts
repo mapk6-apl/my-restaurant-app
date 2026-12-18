@@ -1,13 +1,14 @@
+import type { Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'node:crypto';
 import { json, Router } from 'express';
-import { requireAdmin, requireUser } from '../middleware/auth.js';
-import menu from './menu.js';
+import { requireAdmin, requireUser } from '../middleware/auth.ts';
+import menu from './menu.ts';
 
 const router = Router();
 router.use(requireUser, requireAdmin, json({ limit: '3mb' }));
 router.get('/', menu);
 
-async function save(req, res) {
+async function save(req: Request, res: Response) {
   const creating = req.method === 'POST';
   const id = creating ? randomUUID() : req.params.id;
   const { name, description, category, basePriceCents, available, photo } = req.body ?? {};
@@ -63,7 +64,7 @@ router.delete('/:id', async (req, res) => {
   res.json({ removed: true });
 });
 
-router.use((error, req, res, next) => {
+router.use((error: NodeJS.ErrnoException & { status?: number }, req: Request, res: Response, next: NextFunction) => {
   if (error.status === 413) return res.status(413).json({ error: 'Choose a photo under 2 MB.' });
   res.status(503).json({ error: 'Could not update the menu.' });
 });

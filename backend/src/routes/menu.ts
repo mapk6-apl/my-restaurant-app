@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
 
 const router = Router();
@@ -63,7 +64,7 @@ router.get('/:id', async (req, res) => {
   res.json({ ...rows[0], options: options.rows });
 });
 
-router.use((error, req, res, next) => {
+router.use((error: NodeJS.ErrnoException & { status?: number }, req: Request, res: Response, next: NextFunction) => {
   console.error('Menu request failed:', error.code);
   res.status(500).json({ error: 'Could not load the menu.' });
 });

@@ -4,10 +4,10 @@ import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import app from '../src/app.js';
+import app from '../src/app.ts';
 
 test('customer registration and login', { skip: !process.env.DATABASE_URL }, async t => {
-  const { default: pool } = await import('../src/db.js');
+  const { default: pool } = await import('../src/db.ts');
   const client = await pool.connect();
   t.after(async () => {
     await client.query('ROLLBACK');
@@ -20,11 +20,14 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   app.locals.db = client;
   process.env.JWT_SECRET = randomBytes(32).toString('hex');
   const server = app.listen(0, '127.0.0.1');
-  t.after(() => server.close());
+  t.after(() => { server.close(); });
   await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const { port } = address;
 
-  async function post(path, data, status) {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/auth/${path}`, {
+  async function post(path: string, data: unknown, status: number) {
+    const response = await fetch(`http://127.0.0.1:${port}/api/auth/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -44,6 +47,7 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   assert.equal(user.email, 'alex@example.com');
   assert.equal(user.password_hash, undefined);
   const claims = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  assert.ok(typeof claims !== 'string' && claims.exp && claims.iat);
   assert.equal(claims.sub, user.id);
   assert.equal(claims.exp - claims.iat, 3600);
   const { rows } = await client.query('SELECT password_hash FROM pg_temp.users');
@@ -55,8 +59,8 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   const unknown = await post('login', { ...account, email: 'missing@example.com' }, 401);
   assert.deepEqual(wrong, unknown);
 
-  async function get(path, bearer, status) {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/${path}`, {
+  async function get(path: string, bearer: string | null, status: number) {
+    const response = await fetch(`http://127.0.0.1:${port}/api/${path}`, {
       headers: bearer ? { Authorization: 'Bearer ' + bearer } : {},
     });
     assert.equal(response.status, status, path);
@@ -71,8 +75,8 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   await get('admin/orders', null, 401);
   await get('admin/orders', token, 403);
 
-  async function update(data, status, bearer = token) {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/profile`, {
+  async function update(data: unknown, status: number, bearer = token) {
+    const response = await fetch(`http://127.0.0.1:${port}/api/profile`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer },
       body: JSON.stringify(data),
@@ -116,8 +120,8 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   await client.query('CREATE TEMP TABLE restaurant (LIKE public.restaurant INCLUDING ALL) ON COMMIT DROP');
   const shop = { name: 'Sombr', address: 'Test Street', phone: '0123456789',
     openingHours: 'Mon–Sat 08:00–17:00', deliveryFeeCents: 1500 };
-  async function saveShop(bearer, fee, expected) {
-    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/restaurant`, {
+  async function saveShop(bearer: string, fee: number, expected: number) {
+    const result = await fetch(`http://127.0.0.1:${port}/api/admin/restaurant`, {
       method: 'PUT', headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...shop, deliveryFeeCents: fee }),
     });
@@ -160,13 +164,13 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
   assert.deepEqual(await get('orders', other.token, 200), []);
   await get('orders/' + id, other.token, 404);
   const history = await get('orders', token, 200);
-  assert.deepEqual(history.map(order => order.status), ['pending', 'completed']);
+  assert.deepEqual(history.map((order: { status: string }) => order.status), ['pending', 'completed']);
   const receipt = await get('orders/' + id, token, 200);
   assert.equal(receipt.items[0].totalCents, 4500);
   assert.equal(receipt.items[0].options, 'Milk: Oat');
 
-  async function advance(bearer, status, expected, target = id) {
-    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/orders/${target}`, {
+  async function advance(bearer: string, status: string, expected: number, target = id) {
+    const result = await fetch(`http://127.0.0.1:${port}/api/admin/orders/${target}`, {
       method: 'PATCH',
       headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import jwt from 'jsonwebtoken';
-import app from '../src/app.js';
+import app from '../src/app.ts';
 
 test('card checkout requires a matching verified ZAR payment', async t => {
   process.env.JWT_SECRET = randomUUID();
@@ -11,12 +11,12 @@ test('card checkout requires a matching verified ZAR payment', async t => {
   const user = { id: randomUUID(), name: 'Test', surname: 'User', phone: '0123456789' };
   const item = randomUUID();
   const orderId = randomUUID();
-  const row = { id: orderId, payment_status: 'unpaid', total_cents: 9000 };
+  const row = { paystack_reference: '', id: orderId, payment_status: 'unpaid', total_cents: 9000 };
   let updates = 0;
   const db = {
     async connect() { return db; },
     release() {},
-    async query(sql, args) {
+    async query(sql: string, args: string[]) {
       if (sql.includes('FROM users')) return { rows: [user] };
       if (sql.includes('FROM menu_items')) return { rows: [{ id: item, name: 'Latte', price_cents: 4500 }] };
       if (sql.includes('INSERT INTO orders')) {
@@ -36,13 +36,16 @@ test('card checkout requires a matching verified ZAR payment', async t => {
   };
   app.locals.db = db;
   const server = app.listen(0, '127.0.0.1');
-  t.after(() => server.close());
+  t.after(() => { server.close(); });
   await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const { port } = address;
   const request = globalThis.fetch;
   let approved = false;
   let amount = 8999;
   const url = 'https://checkout.paystack.com/mock';
-  t.mock.method(globalThis, 'fetch', async (endpoint, options) => {
+  t.mock.method(globalThis, 'fetch', async (endpoint: string, options: { body: string }) => {
     const reference = row.paystack_reference;
     if (endpoint.endsWith('/initialize')) {
       const input = JSON.parse(options.body);
@@ -58,8 +61,8 @@ test('card checkout requires a matching verified ZAR payment', async t => {
       currency: 'ZAR', channel: 'card', domain: 'test',
     } });
   });
-  const token = jwt.sign({}, process.env.JWT_SECRET, { subject: user.id, expiresIn: '1h' });
-  const post = (path, body) => request(`http://127.0.0.1:${server.address().port}/api/checkout/${path}`, {
+  const token = jwt.sign({}, process.env.JWT_SECRET!, { subject: user.id, expiresIn: '1h' });
+  const post = (path: string, body = {}) => request(`http://127.0.0.1:${port}/api/checkout/${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
     body: JSON.stringify({ orderId, ...body }),
   });

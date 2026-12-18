@@ -1,8 +1,9 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { validEmail, normalisePhone } from '../profileValidation.js';
+import { validEmail, normalisePhone } from '../profileValidation.ts';
 
 const router = Router();
 const userFields = 'id, name, surname, email, phone, address, role';
@@ -17,7 +18,7 @@ router.use(rateLimit({
   message: { error: 'Too many attempts. Please try again later.' },
 }));
 
-function credentials(req, res, next) {
+function credentials(req: Request, res: Response, next: NextFunction) {
   res.set('Cache-Control', 'no-store');
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     return res.status(503).json({ error: 'Sign-in is not configured.' });
@@ -34,8 +35,8 @@ function credentials(req, res, next) {
   next();
 }
 
-function session(user) {
-  const token = jwt.sign({}, process.env.JWT_SECRET, {
+function session(user: Express.Request['user']) {
+  const token = jwt.sign({}, process.env.JWT_SECRET!, {
     subject: user.id,
     algorithm: 'HS256',
     expiresIn: '1h',
@@ -81,7 +82,7 @@ router.post('/login', credentials, async (req, res) => {
   res.json(session(user));
 });
 
-router.use((error, req, res, next) => {
+router.use((error: NodeJS.ErrnoException & { status?: number }, req: Request, res: Response, next: NextFunction) => {
   console.error('Authentication failed:', error.code);
   res.status(500).json({ error: 'Could not process your request.' });
 });

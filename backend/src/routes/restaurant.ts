@@ -1,10 +1,10 @@
-import { requireAdmin, requireUser } from '../middleware/auth.js';
-import { normalisePhone } from '../profileValidation.js';
+import { requireAdmin, requireUser } from '../middleware/auth.ts';
+import { normalisePhone } from '../profileValidation.ts';
 
 const fields = `name, address, phone, opening_hours AS "openingHours",
   delivery_fee_cents AS "deliveryFeeCents"`;
 
-export function restaurantRoutes(app) {
+export function restaurantRoutes(app: import('express').Express) {
   app.get('/api/restaurant', async (req, res) => {
     try {
       const { rows } = await req.app.locals.db.query(`SELECT ${fields} FROM restaurant WHERE id = 1`);

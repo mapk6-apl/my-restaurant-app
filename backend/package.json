@@ -4,14 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.js",
-    "db:check": "node --env-file-if-exists=.env src/checkDatabase.js",
-    "db:setup": "node --env-file-if-exists=.env src/setupDatabase.js",
-    "db:seed": "node --env-file-if-exists=.env src/seedMenu.js",
-    "dev": "node --env-file-if-exists=.env --watch src/server.js",
-    "test": "node --test",
-    "test:auth": "node --env-file-if-exists=.env --test test/auth.test.js",
-    "test:menu": "node --env-file-if-exists=.env --test test/menu.test.js"
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "db:check": "node --env-file-if-exists=.env src/checkDatabase.ts",
+    "db:setup": "node --env-file-if-exists=.env src/setupDatabase.ts",
+    "db:seed": "node --env-file-if-exists=.env src/seedMenu.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "test": "node --test test/*.test.ts",
+    "test:auth": "node --env-file-if-exists=.env --test test/auth.test.ts",
+    "test:menu": "node --env-file-if-exists=.env --test test/menu.test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -19,5 +20,16 @@
     "express-rate-limit": "^8.7.6",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "typescript": "5.9"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24"
   }
 }

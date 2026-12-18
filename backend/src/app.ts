@@ -1,14 +1,14 @@
-import { restaurantRoutes } from './routes/restaurant.js';
-import adminMenu from './routes/adminMenu.js';
-import orderRoutes from './routes/orders.js';
-import cardRoutes from './routes/cards.js';
+import { restaurantRoutes } from './routes/restaurant.ts';
+import adminMenu from './routes/adminMenu.ts';
+import orderRoutes from './routes/orders.ts';
+import cardRoutes from './routes/cards.ts';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import checkoutRoutes from './routes/checkout.js';
-import menuRoutes from './routes/menu.js';
-import authRoutes from './routes/auth.js';
-import adminRoutes from './routes/admin.js';
-import profileRoutes from './routes/profile.js';
+import checkoutRoutes from './routes/checkout.ts';
+import menuRoutes from './routes/menu.ts';
+import authRoutes from './routes/auth.ts';
+import adminRoutes from './routes/admin.ts';
+import profileRoutes from './routes/profile.ts';
 
 const app = express();
 

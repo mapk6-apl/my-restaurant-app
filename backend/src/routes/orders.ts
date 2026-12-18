@@ -1,5 +1,6 @@
+import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
-import { requireUser } from '../middleware/auth.js';
+import { requireUser } from '../middleware/auth.ts';
 
 const router = Router();
 router.use(requireUser);
@@ -34,7 +35,7 @@ router.get('/:id', async (req, res) => {
   res.json({ ...rows[0], items: items.rows });
 });
 
-router.use((error, req, res, next) => {
+router.use((error: NodeJS.ErrnoException & { status?: number }, req: Request, res: Response, next: NextFunction) => {
   res.status(503).json({ error: 'Could not load your orders.' });
 });
 

@@ -1,6 +1,7 @@
+import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-export async function requireUser(req, res, next) {
+export async function requireUser(req: Request, res: Response, next: NextFunction) {
   res.set('Cache-Control', 'no-store');
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
@@ -19,7 +20,7 @@ export async function requireUser(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired session.' });
   }
 
-  if (!Number.isInteger(claims.exp) || typeof claims.sub !== 'string' ||
+  if (typeof claims === 'string' || !Number.isInteger(claims.exp) || typeof claims.sub !== 'string' ||
       !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(claims.sub)) {
     return res.status(401).json({ error: 'Invalid session.' });
   }
@@ -40,7 +41,7 @@ export async function requireUser(req, res, next) {
   next();
 }
 
-export function requireAdmin(req, res, next) {
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (req.user?.role !== 'admin') {
     return res.status(403).json({ error: 'Admin access required.' });
   }

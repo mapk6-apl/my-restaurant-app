@@ -1,5 +1,5 @@
-import app from './app.js';
-import pool from './db.js';
+import app from './app.ts';
+import pool from './db.ts';
 
 app.locals.db = pool;
 const port = Number(process.env.PORT || 3000);

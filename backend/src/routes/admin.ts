@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireUser, requireAdmin } from '../middleware/auth.js';
+import { requireUser, requireAdmin } from '../middleware/auth.ts';
 
 const router = Router();
 router.use(requireUser, requireAdmin);
@@ -24,8 +24,8 @@ router.get('/dashboard', async (req, res) => {
       WHERE payment_status = 'paid' AND status <> 'completed' GROUP BY status
     `);
     res.json({
-      days: rows.map(row => ({ date: row.date, orders: row.orders, salesCents: Number(row.sales) })),
-      active: Object.fromEntries(active.rows.map(row => [row.status, row.count])),
+      days: rows.map((row: { date: string; orders: number; sales: string }) => ({ date: row.date, orders: row.orders, salesCents: Number(row.sales) })),
+      active: Object.fromEntries(active.rows.map((row: { status: string; count: number }) => [row.status, row.count])),
     });
   } catch {
     res.status(503).json({ error: 'Could not load dashboard totals.' });
