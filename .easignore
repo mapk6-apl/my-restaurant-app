@@ -1,0 +1,35 @@
+# Mobile builds only need the Expo app.
+backend/
+docs/
+example/
+.git/
+.vercel/
+.vscode/
+.claude/
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/ios
+/android
+.kotlin/
+.metro-health-check*
+*.tsbuildinfo
+*.orig.*
+*.log
+.DS_Store
+*.apk
+*.aab
+
+# Local configuration and signing credentials
+.env
+.env.*
+credentials.json
+*.jks
+*.keystore
+*.pem
+*.p8
+*.p12
+*.key
+*.mobileprovision
