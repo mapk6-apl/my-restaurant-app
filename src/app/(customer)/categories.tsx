@@ -4,13 +4,13 @@ import { lineTotal } from '../../store/slices/cartSlice';
 import { rand } from '../../utils/formatters';
 import { useRouter } from 'expo-router';
 import { useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoodCard } from '../../components/FoodCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { api } from '../../services/api';
 import { colors, typography } from '../../theme';
-import type { MenuItem } from '../../types/restaurant';
+import type { MenuItem, Restaurant } from '../../types/restaurant';
 
 const filters = ['All', 'Coffee', 'Food', 'Iced'];
 
@@ -45,6 +45,19 @@ export default function MenuScreen() {
     setAttempt(value => value + 1);
   }
 
+  async function showRestaurant() {
+    try {
+      const shop = await api<Restaurant | null>('/restaurant');
+      if (!shop) return Alert.alert('Sombr', 'Restaurant details haven’t been added yet.');
+      Alert.alert(shop.name, [
+        shop.address, shop.openingHours, shop.phone,
+        shop.deliveryFeeCents ? 'Delivery · ' + rand(shop.deliveryFeeCents) : 'Free delivery',
+      ].join('\n\n'));
+    } catch {
+      Alert.alert('Couldn’t load restaurant details', 'Please try again.');
+    }
+  }
+
   function handleAccount() {
     if (user) router.push('/(customer)/profile');
     else router.replace('/(auth)/login');
@@ -63,6 +76,9 @@ export default function MenuScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
           onPress={() => router.dismissTo('/')} style={styles.back}>
           <Text style={typography.title}>←</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={styles.action} onPress={showRestaurant}>
+          <Text style={typography.label}>Restaurant info</Text>
         </Pressable>
         {user && (
           <Pressable accessibilityRole="button" style={[styles.action, { marginRight: 20 }]}

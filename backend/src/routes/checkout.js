@@ -13,7 +13,8 @@ export async function quoteCart(db, lines) {
 
   // Fetch current prices and options together, including items with no extras.
   const { rows } = await db.query(`
-    SELECT m.id, m.name, m.price_cents, o.id AS option_id, o.option_group, o.name AS option_name, o.extra_cents
+    SELECT m.id, m.name, m.price_cents, o.id AS option_id, o.option_group, o.name AS option_name, o.extra_cents,
+           (SELECT delivery_fee_cents FROM restaurant WHERE id = 1) AS delivery_fee_cents
     FROM menu_items m LEFT JOIN item_options o ON o.menu_item_id = m.id
     WHERE m.available AND m.id = ANY($1::uuid[])
   `, [lines.map(line => line.id)]);
@@ -40,7 +41,11 @@ export async function quoteCart(db, lines) {
     totals.push(total);
     items.push({ item: matches[0], quantity: line.quantity, options });
   }
-  return { items, totals, subtotalCents, deliveryFeeCents: 0, totalCents: subtotalCents };
+  // Apply delivery once per order, including carts with multiple items.
+  const deliveryFeeCents = rows[0].delivery_fee_cents ?? 0;
+  const totalCents = subtotalCents + deliveryFeeCents;
+  if (totalCents > 2147483647) return null;
+  return { items, totals, subtotalCents, deliveryFeeCents, totalCents };
 }
 
 router.post('/quote', requireUser, async (req, res) => {
@@ -88,7 +93,7 @@ router.post('/card', requireUser, async (req, res) => {
     const quote = await quoteCart(db, lines);
     if (!quote || quote.totalCents !== totalCents) {
       await db.query('ROLLBACK');
-      return res.status(409).json({ error: 'Menu prices or options changed. Review your cart again.' });
+      return res.status(409).json({ error: 'Prices, options or delivery fees changed. Review your cart again.' });
     }
 
     let card;

@@ -113,6 +113,23 @@ test('customer registration and login', { skip: !process.env.DATABASE_URL }, asy
            ($1, 'Test', 'Alex', '000', 4500, 2000, 'paid', 'completed')
   `, [user.id]);
   await client.query("UPDATE pg_temp.users SET role = 'admin' WHERE id = $1", [user.id]);
+  await client.query('CREATE TEMP TABLE restaurant (LIKE public.restaurant INCLUDING ALL) ON COMMIT DROP');
+  const shop = { name: 'Sombr', address: 'Test Street', phone: '0123456789',
+    openingHours: 'Mon–Sat 08:00–17:00', deliveryFeeCents: 1500 };
+  async function saveShop(bearer, fee, expected) {
+    const result = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/restaurant`, {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...shop, deliveryFeeCents: fee }),
+    });
+    assert.equal(result.status, expected);
+  }
+  assert.equal(await get('restaurant', null, 200), null);
+  await saveShop(other.token, 1500, 403);
+  await saveShop(token, -1, 400);
+  await saveShop(token, 1500, 200);
+  assert.deepEqual(await get('restaurant', null, 200), shop);
+  await saveShop(token, 0, 200);
+  assert.equal((await get('restaurant', null, 200)).deliveryFeeCents, 0);
   const queue = await get('admin/orders', token, 200);
   assert.equal(queue.length, 1);
   assert.equal(queue[0].totalCents, 6500);

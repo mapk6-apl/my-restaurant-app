@@ -65,3 +65,11 @@ export interface MenuItem {
   basePriceCents: number;
   priceCents: number;
 }
+
+export interface Restaurant {
+  name: string;
+  address: string;
+  phone: string;
+  openingHours: string;
+  deliveryFeeCents: number;
+}
