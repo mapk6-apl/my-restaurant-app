@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomInput } from '../../components/CustomInput';
+import { RegistrationComplete } from '../../components/RegistrationComplete';
 import { Header } from '../../components/Header';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ApiError } from '../../services/api';
@@ -16,6 +17,7 @@ export default function GoogleSignIn() {
   const [code, setCode] = useState('');
   const [profile, setProfile] = useState({ name: '', surname: '', phone: '', address: '' });
   const [email, setEmail] = useState('');
+  const [registered, setRegistered] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const api = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
@@ -41,7 +43,10 @@ export default function GoogleSignIn() {
         return;
       }
       if (result.user.role === 'admin') router.replace('/(admin)/dashboard');
-      else if (guestCart === '1') router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
+      else if (email) {
+        setCode('');
+        setRegistered(true);
+      } else if (guestCart === '1') router.replace({ pathname: '/(customer)/checkout', params: { guestCart } });
       else router.replace('/(customer)/categories');
     } catch (reason) {
       if (reason instanceof ApiError && [401, 409].includes(reason.status)) {
@@ -53,6 +58,8 @@ export default function GoogleSignIn() {
       setBusy(false);
     }
   }
+
+  if (registered) return <RegistrationComplete guestCart={guestCart} />;
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.cream }}>

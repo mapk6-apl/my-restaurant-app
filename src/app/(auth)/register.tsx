@@ -1,4 +1,4 @@
-import { PaymentCards } from '../../components/PaymentCards';
+import { RegistrationComplete } from '../../components/RegistrationComplete';
 import { AccountLink } from '../../components/AccountLink';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -59,22 +59,7 @@ export default function RegisterScreen() {
     }
   }
 
-  if (registered) {
-    return (
-      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.cream }}>
-        <Header title="Account created" />
-        <ScrollView contentContainerStyle={{ padding: 24 }}>
-          <Text style={typography.title}>Add a payment method</Text>
-          <Text style={typography.caption}>Optional. You can skip this step and add a card later in My profile.</Text>
-          <PaymentCards />
-          <PrimaryButton title={guestCart === '1' ? 'Continue to checkout' : 'Continue to menu'}
-            onPress={() => router.replace(guestCart === '1'
-              ? { pathname: '/(customer)/checkout', params: { guestCart } }
-              : '/(customer)/categories')} />
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
+  if (registered) return <RegistrationComplete guestCart={guestCart} />;
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.cream }}>
