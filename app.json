@@ -34,6 +34,9 @@
         }
       ],
       "expo-secure-store",
+      ["expo-location", {
+        "locationWhenInUsePermission": "Sombr uses your location to fill in your delivery address at checkout."
+      }],
       ["expo-image-picker", {
         "photosPermission": "Choose a photo for a Sombr menu item.",
         "cameraPermission": "Take a photo for a Sombr menu item.",
