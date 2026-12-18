@@ -1,14 +1,15 @@
-import { useContext } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { CustomerContext } from '../../store/customerContext';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { Header } from '../../components/Header';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { QuantityPicker } from '../../components/QuantityPicker';
-import { imageUrl } from '../../services/api';
+import { api, imageUrl } from '../../services/api';
+import type { Restaurant } from '../../types/restaurant';
 import { clearCart, lineTotal, removeItem, setQuantity } from '../../store/slices/cartSlice';
 import { useCart } from '../../store/store';
 import { colors, typography } from '../../theme';
@@ -19,6 +20,23 @@ export default function CartScreen() {
   const lines = useCart();
   const dispatch = useDispatch();
   const subtotal = lines.reduce((sum, line) => sum + lineTotal(line), 0);
+  const [fee, setFee] = useState<number | 'loading' | 'unavailable'>('loading');
+  const hasItems = lines.length > 0;
+
+  useFocusEffect(useCallback(() => {
+    if (!hasItems) return;
+    const controller = new AbortController();
+    setFee('loading');
+    api<Restaurant | null>('/restaurant', { signal: controller.signal })
+      .then(shop => {
+        // Checkout also defaults to free delivery until the restaurant is configured.
+        if (!controller.signal.aborted) setFee(shop?.deliveryFeeCents ?? 0);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFee('unavailable');
+      });
+    return () => controller.abort();
+  }, [hasItems]));
 
   function confirmClear() {
     Alert.alert('Clear cart?', 'Remove all items from your cart?', [
@@ -68,15 +86,29 @@ export default function CartScreen() {
         ))}
       </ScrollView>
       <View style={styles.block}>
-        <View style={styles.row}>
-          <Text style={typography.body}>Subtotal</Text>
-          <Text style={typography.title}>{rand(subtotal)}</Text>
-        </View>
-        {lines.length > 0 && (
+        {hasItems && <>
+          <View style={{ gap: 8 }}>
+            <View style={styles.row}>
+              <Text style={typography.body}>Subtotal</Text>
+              <Text style={typography.label}>{rand(subtotal)}</Text>
+            </View>
+            <View style={styles.row}>
+              <Text style={typography.body}>Delivery</Text>
+              <Text style={typography.label}>
+                {fee === 'loading' ? 'Checking…' : fee === 'unavailable' ? 'Confirmed at checkout' : fee === 0 ? 'Free' : rand(fee)}
+              </Text>
+            </View>
+            {typeof fee === 'number' && (
+              <View style={styles.row}>
+                <Text style={typography.title}>Total</Text>
+                <Text style={typography.title}>{rand(subtotal + fee)}</Text>
+              </View>
+            )}
+          </View>
           <PrimaryButton title={customer ? 'Checkout   ›' : 'Sign in to checkout   ›'}
             onPress={() => customer ? router.push('/(customer)/checkout')
               : router.replace({ pathname: '/(auth)/login', params: { guestCart: '1' } })} />
-        )}
+        </>}
         <PrimaryButton variant="secondary" title="Back to menu" onPress={() => router.dismissTo('/(customer)/categories')} />
       </View>
     </SafeAreaView>

@@ -1,12 +1,12 @@
+import { useLogout } from '../../hooks/useLogout';
 import { router } from 'expo-router';
 import { useAdminUpdates } from '../../hooks/useAdminUpdates';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { stages } from '../../components/OrderStatus';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SalesChart } from '../../components/SalesChart';
 import { type Dashboard } from '../../services/adminService';
-import { logoutUser } from '../../services/authService';
 import { colors, typography } from '../../theme';
 import { rand } from '../../utils/formatters';
 
@@ -15,14 +15,7 @@ const queue = ['pending', 'preparing', 'out_for_delivery'] as const;
 export default function DashboardScreen() {
   const { data, error, refresh } = useAdminUpdates<Dashboard>('/dashboard', 30000);
 
-  async function signOut() {
-    try {
-      await logoutUser();
-      router.dismissTo('/');
-    } catch {
-      Alert.alert('Could not sign out', 'Please try again.');
-    }
-  }
+  const { logout, loggingOut } = useLogout();
 
   const today = data?.days[data.days.length - 1];
   const active = queue.reduce((sum, key) => sum + (data?.active[key] ?? 0), 0);
@@ -32,8 +25,8 @@ export default function DashboardScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.row}>
           <Text style={typography.brand}>sombr</Text>
-          <Pressable accessibilityRole="button" onPress={signOut} style={styles.action}>
-            <Text style={typography.label}>Sign out</Text>
+          <Pressable accessibilityRole="button" onPress={logout} disabled={loggingOut} style={styles.action}>
+            <Text style={typography.label}>Log out</Text>
           </Pressable>
         </View>
         <PrimaryButton title={data ? `Live queue   ·   ${active}   ›` : 'Live queue   ›'}

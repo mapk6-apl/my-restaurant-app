@@ -54,6 +54,8 @@ export default function LoginScreen() {
           secureTextEntry autoComplete="current-password" onSubmitEditing={handleLogin}
           error={submitted && passwordError || undefined} />
         <PrimaryButton title="Sign in   ›" onPress={handleLogin} isLoading={isLoading} />
+        <PrimaryButton title="Continue with Google" variant="outline" disabled={isLoading} style={{ marginTop: 12 }}
+          onPress={() => router.push({ pathname: '/(auth)/google', params: guestCart ? { guestCart } : {} })} />
         <AccountLink guestCart={guestCart === '1'} signUp disabled={isLoading} />
       </ScrollView>
     </SafeAreaView>

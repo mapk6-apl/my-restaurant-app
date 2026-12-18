@@ -51,3 +51,16 @@ export async function updateProfile(changes: Partial<ProfileDetails>) {
     body: JSON.stringify(changes),
   });
 }
+
+type GoogleDetails = Pick<User, 'name' | 'surname' | 'phone' | 'address'>;
+type GoogleSignup = Pick<User, 'name' | 'surname' | 'email'> & { needsProfile: true };
+
+export async function redeemGoogleCode(code: string, profile?: GoogleDetails) {
+  const result = await api<Session | GoogleSignup>('/auth/google/code', {
+    method: 'POST',
+    body: JSON.stringify({ code, profile }),
+  });
+  if ('needsProfile' in result) return result;
+  await SecureStore.setItemAsync('sombr.session', result.token);
+  return { user: result.user };
+}

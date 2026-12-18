@@ -22,7 +22,10 @@ export const Header: React.FC<HeaderProps> = ({
         <View style={styles.leftContainer}>
           {showBack && (
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace('/');
+              }}
               style={({ pressed }) => [
                 styles.backButton,
                 pressed && styles.pressed,

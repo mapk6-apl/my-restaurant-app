@@ -20,6 +20,15 @@ CREATE TABLE users (
 -- Email addresses with different capitalisation belong to the same account.
 CREATE UNIQUE INDEX users_email_unique ON users (lower(trim(email)));
 
+CREATE TABLE IF NOT EXISTS google_sign_in_codes (
+  code_hash text PRIMARY KEY,
+  google_id text NOT NULL,
+  email text NOT NULL,
+  given_name text,
+  family_name text,
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '5 minutes'
+);
+
 CREATE TABLE saved_cards (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

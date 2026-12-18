@@ -209,7 +209,7 @@ function Review({ guest, defaultAddress }: { guest: boolean; defaultAddress: str
             </View>
             <View style={styles.row}>
               <Text style={typography.body}>Delivery</Text>
-              <Text style={typography.body}>{rand(review.quote.deliveryFeeCents)}</Text>
+              <Text style={typography.body}>{review.quote.deliveryFeeCents === 0 ? 'Free' : rand(review.quote.deliveryFeeCents)}</Text>
             </View>
             <View style={styles.row}>
               <Text style={typography.title}>Total</Text>

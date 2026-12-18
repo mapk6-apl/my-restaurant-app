@@ -1,3 +1,4 @@
+import { useLogout } from '../../hooks/useLogout';
 import { CustomerContext } from '../../store/customerContext';
 import { useCart } from '../../store/store';
 import { lineTotal } from '../../store/slices/cartSlice';
@@ -16,6 +17,7 @@ const filters = ['All', 'Coffee', 'Food', 'Iced'];
 
 export default function MenuScreen() {
   const router = useRouter();
+  const { logout, loggingOut, showWelcome } = useLogout();
   const user = useContext(CustomerContext)?.user;
   const cart = useCart();
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -74,9 +76,14 @@ export default function MenuScreen() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.row}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
-          onPress={() => router.dismissTo('/')} style={styles.back}>
+          onPress={showWelcome} style={styles.back}>
           <Text style={typography.title}>←</Text>
         </Pressable>
+        {user && (
+          <Pressable accessibilityRole="button" style={styles.action} disabled={loggingOut} onPress={logout}>
+            <Text style={typography.label}>Log out</Text>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" style={styles.action} onPress={showRestaurant}>
           <Text style={typography.label}>Restaurant info</Text>
         </Pressable>
@@ -141,7 +148,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
   header: { gap: 14 },
   cards: { justifyContent: 'space-between' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, justifyContent: 'space-between', alignItems: 'center' },
   action: { minHeight: 44, justifyContent: 'center' },
   search: { ...typography.body, backgroundColor: colors.oat, borderRadius: 24, paddingHorizontal: 18, minHeight: 48 },
   filters: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },

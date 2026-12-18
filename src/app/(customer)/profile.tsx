@@ -1,3 +1,4 @@
+import { useLogout } from '../../hooks/useLogout';
 import { PaymentCards } from '../../components/PaymentCards';
 import { Redirect, router } from 'expo-router';
 import { useContext, useState } from 'react';
@@ -7,7 +8,7 @@ import { CustomInput } from '../../components/CustomInput';
 import { Header } from '../../components/Header';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ApiError } from '../../services/api';
-import { logoutUser, updateProfile, type ProfileDetails } from '../../services/authService';
+import { updateProfile, type ProfileDetails } from '../../services/authService';
 import { CustomerContext } from '../../store/customerContext';
 import { colors, typography } from '../../theme';
 import type { User } from '../../types/restaurant';
@@ -54,17 +55,7 @@ function ProfileForm({ user, updateUser }: { user: User; updateUser: (user: User
     };
   }
 
-  async function signOut() {
-    setBusy(true);
-    try {
-      await logoutUser();
-      router.dismissTo('/');
-    } catch {
-      Alert.alert('Could not sign out', 'Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { logout, loggingOut } = useLogout();
 
   async function save() {
     setSubmitted(true);
@@ -106,7 +97,7 @@ function ProfileForm({ user, updateUser }: { user: User; updateUser: (user: User
         {saved && <Text accessibilityRole="alert" style={styles.feedback}>Profile updated</Text>}
         <PrimaryButton title="Save changes" onPress={save} isLoading={busy} disabled={!Object.keys(changes).length} />
         <PaymentCards disabled={busy} />
-        <PrimaryButton title="Sign out" variant="secondary" onPress={signOut} disabled={busy} style={{ marginTop: 12 }} />
+        <PrimaryButton title="Log out" variant="secondary" onPress={logout} disabled={busy || loggingOut} style={{ marginTop: 12 }} />
       </ScrollView>
     </SafeAreaView>
   );

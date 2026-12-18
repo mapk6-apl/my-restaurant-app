@@ -59,10 +59,10 @@ export function PaymentCards({ selected, onSelect, disabled }: Props) {
     ]);
   }
 
-  const choices = onSelect ? [{ id: null, brand: 'Enter a new card', lastFour: '' }, ...cards] : cards;
+  const choices = onSelect ? [{ id: null, brand: 'Pay with a new card', lastFour: '' }, ...cards] : cards;
   return (
     <View style={styles.panel}>
-      <Text style={typography.label}>{onSelect ? 'Pay by card' : 'Saved cards'}</Text>
+      <Text style={typography.label}>{onSelect ? 'Payment method' : 'Saved cards'}</Text>
       {failed && <Text style={typography.caption}>Couldn’t load saved cards.</Text>}
       {choices.map(card => (
         <Pressable key={card.id ?? 'new'} disabled={disabled || busy}
@@ -74,10 +74,13 @@ export function PaymentCards({ selected, onSelect, disabled }: Props) {
         </Pressable>
       ))}
       {onSelect ? (
-        <Text style={typography.caption}>Test cards only. Enter new card details on Paystack, then return here. No real money is charged.</Text>
+        <Text style={typography.caption}>
+          {selected == null && 'Enter your new card details on Paystack, then return here. '}
+          Test mode · Use test cards only. No real money is charged.
+        </Text>
       ) : <>
-        <Text style={typography.caption}>Save a card with a R1.00 Paystack test payment. Use test details only. No real money is charged.</Text>
-        <PrimaryButton variant="secondary" title={setup ? 'Check card setup' : 'Add test card'}
+        <Text style={typography.caption}>Test mode · Paystack verifies your card with a R1.00 test payment. Use test cards only. No real money is charged.</Text>
+        <PrimaryButton variant="secondary" title={setup ? 'Check card setup' : 'Add card'}
           disabled={disabled} isLoading={busy} onPress={() => manage(addCard)} />
         {!!setup && <PrimaryButton variant="outline" title="Cancel setup" disabled={busy} onPress={() => setSetup('')} />}
       </>}

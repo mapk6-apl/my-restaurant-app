@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { googlePage } from '../googlePage.ts';
 import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -50,10 +52,37 @@ function session(user: Express.Request['user']) {
   return { user, token };
 }
 
-router.post('/google', async (req, res) => {
+router.get('/google', (req, res) => {
+  const clientId = process.env.GOOGLE_WEB_CLIENT_ID?.trim();
+  if (!clientId || !/^[a-zA-Z0-9.-]+$/.test(clientId)) {
+    return res.status(503).send('Google sign-in is not configured.');
+  }
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'no-referrer-when-downgrade');
+  res.send(googlePage(clientId));
+});
+
+function codeHash(code: string) {
+  return createHash('sha256').update(code).digest('hex');
+}
+
+interface GoogleIdentity {
+  sub: string;
+  email: string;
+  given_name?: string;
+  family_name?: string;
+}
+
+router.post(['/google', '/google/browser'], async (req, res) => {
+  if (req.path === '/google/browser') {
+    const origin = process.env.PUBLIC_API_ORIGIN?.replace(/\/$/, '') || 'http://localhost:' + (process.env.PORT || 3000);
+    if (req.get('Origin') !== origin || !req.is('application/json')) {
+      return res.status(403).json({ error: 'Open the Sombr sign-in page.' });
+    }
+  }
   const audience = process.env.GOOGLE_WEB_CLIENT_ID?.trim();
   if (!audience) return res.status(503).json({ error: 'Google sign-in is not configured.' });
-  const { idToken, profile } = req.body ?? {};
+  const { idToken } = req.body ?? {};
   if (typeof idToken !== 'string' || !idToken.trim()) {
     return res.status(400).json({ error: 'Missing Google ID token.' });
   }
@@ -69,11 +98,50 @@ router.post('/google', async (req, res) => {
     return res.status(401).json({ error: 'Use a verified Google email address.' });
   }
 
+  const verified = { ...identity, email: identity.email.trim().toLowerCase() };
+  if (req.path === '/google/browser') {
+    const code = randomBytes(5).toString('hex').toUpperCase();
+    const db = req.app.locals.db;
+    await db.query('DELETE FROM google_sign_in_codes WHERE expires_at <= now()');
+    await db.query(`INSERT INTO google_sign_in_codes (code_hash, google_id, email, given_name, family_name)
+      VALUES ($1, $2, $3, $4, $5)`, [codeHash(code), verified.sub, verified.email, verified.given_name, verified.family_name]);
+    return res.json({ code });
+  }
+  return googleAccount(req, res, verified);
+});
+
+router.post('/google/code', async (req, res) => {
+  const code = req.body?.code;
+  if (typeof code !== 'string' || !/^[a-f0-9]{10}$/i.test(code)) {
+    return res.status(400).json({ error: 'Enter the 10 characters shown in your browser.' });
+  }
+  const hash = codeHash(code.toUpperCase());
+  const { rows } = await req.app.locals.db.query(`
+    SELECT google_id AS sub, email, given_name, family_name FROM google_sign_in_codes
+    WHERE code_hash = $1 AND expires_at > now()
+  `, [hash]);
+  if (!rows.length) return res.status(401).json({ error: 'Invalid or expired code. Sign in again.' });
+  return googleAccount(req, res, rows[0], hash);
+});
+
+async function googleAccount(req: Request, res: Response, identity: GoogleIdentity, hash?: string) {
+  const profile = req.body?.profile;
   // Google identifies the account by its subject, even if the email changes.
   const db = req.app.locals.db;
   const email = identity.email.trim().toLowerCase();
   const existing = await db.query(`SELECT ${userFields} FROM users WHERE google_id = $1`, [identity.sub]);
-  if (existing.rows.length) return res.json(session(existing.rows[0]));
+  // Only one request can exchange the code for a session.
+  async function consumeCode() {
+    if (!hash) return true;
+    const result = await db.query(
+      'DELETE FROM google_sign_in_codes WHERE code_hash = $1 AND expires_at > now()', [hash]
+    );
+    return result.rowCount === 1;
+  }
+  if (existing.rows.length) {
+    if (!await consumeCode()) return res.status(401).json({ error: 'Code expired. Sign in again.' });
+    return res.json(session(existing.rows[0]));
+  }
 
   // Matching emails alone cannot grant access to a password account.
   const conflict = await db.query('SELECT 1 FROM users WHERE lower(trim(email)) = $1', [email]);
@@ -90,6 +158,7 @@ router.post('/google', async (req, res) => {
   if (!number || ![name, surname, address].every(value => typeof value === 'string' && value.trim())) {
     return res.status(400).json({ error: 'Enter your name, surname, valid phone number and address.' });
   }
+  if (!await consumeCode()) return res.status(401).json({ error: 'Code expired. Sign in again.' });
   const { rows } = await db.query(`
     INSERT INTO users (google_id, email, name, surname, phone, address)
     VALUES ($1, $2, $3, $4, $5, $6)
@@ -97,7 +166,7 @@ router.post('/google', async (req, res) => {
   `, [identity.sub, email, name.trim(), surname.trim(), number, address.trim()]);
   if (!rows.length) return res.status(409).json({ error: 'Account already exists. Sign in again.' });
   res.status(201).json(session(rows[0]));
-});
+}
 
 router.post('/register', credentials, async (req, res) => {
   const { name, surname, email, password, phone, address } = req.body;

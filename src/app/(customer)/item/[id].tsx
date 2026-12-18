@@ -61,7 +61,8 @@ function Customise({ item, line }: { item: ItemDetails; line?: CartLine }) {
   function addToCart() {
     if (line) {
       dispatch(addItem({ ...selection, replaces: line.key }));
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/(customer)/cart');
       return;
     }
     dispatch(addItem(selection));
