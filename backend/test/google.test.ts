@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import test from 'node:test';
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
-import app from '../src/app.ts';
+import app from '../src/application.ts';
 
 test('Google registration and returning sign-in', { skip: !process.env.DATABASE_URL }, async t => {
   const { default: pool } = await import('../src/db.ts');

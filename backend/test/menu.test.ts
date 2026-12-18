@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
-import app from '../src/app.ts';
+import app from '../src/application.ts';
 
 test('menu API with the Sombr starter menu', { skip: !process.env.DATABASE_URL }, async (t) => {
   const { default: pool } = await import('../src/db.ts');

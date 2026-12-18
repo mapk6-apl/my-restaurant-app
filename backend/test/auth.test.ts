@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import app from '../src/app.ts';
+import app from '../src/application.ts';
 
 test('customer registration and login', { skip: !process.env.DATABASE_URL }, async t => {
   const { default: pool } = await import('../src/db.ts');

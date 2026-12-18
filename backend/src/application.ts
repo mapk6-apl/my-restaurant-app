@@ -15,8 +15,11 @@ const app = express();
 app.use('/api/admin/menu', adminMenu);
 app.use(express.json());
 restaurantRoutes(app);
-const menuPhotos = fileURLToPath(new URL('../public/menu/', import.meta.url));
-app.use('/images/menu', express.static(menuPhotos));
+// Vercel serves public files directly. Express serves the same paths locally.
+if (!process.env.VERCEL) {
+  const menuPhotos = fileURLToPath(new URL('../public/images/menu/', import.meta.url));
+  app.use('/images/menu', express.static(menuPhotos));
+}
 app.use('/api/cards', cardRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/menu', menuRoutes);
