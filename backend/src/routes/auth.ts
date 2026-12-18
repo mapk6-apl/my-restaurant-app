@@ -3,9 +3,11 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import { validEmail, normalisePhone } from '../profileValidation.ts';
 
 const router = Router();
+const google = new OAuth2Client();
 const userFields = 'id, name, surname, email, phone, address, role';
 const rounds = 12;
 // Unknown emails still go through a password comparison.
@@ -18,11 +20,15 @@ router.use(rateLimit({
   message: { error: 'Too many attempts. Please try again later.' },
 }));
 
-function credentials(req: Request, res: Response, next: NextFunction) {
+router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     return res.status(503).json({ error: 'Sign-in is not configured.' });
   }
+  next();
+});
+
+function credentials(req: Request, res: Response, next: NextFunction) {
   const { email, password } = req.body ?? {};
   if (!validEmail(email)) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
@@ -43,6 +49,55 @@ function session(user: Express.Request['user']) {
   });
   return { user, token };
 }
+
+router.post('/google', async (req, res) => {
+  const audience = process.env.GOOGLE_WEB_CLIENT_ID?.trim();
+  if (!audience) return res.status(503).json({ error: 'Google sign-in is not configured.' });
+  const { idToken, profile } = req.body ?? {};
+  if (typeof idToken !== 'string' || !idToken.trim()) {
+    return res.status(400).json({ error: 'Missing Google ID token.' });
+  }
+
+  let identity;
+  try {
+    const ticket = await google.verifyIdToken({ idToken, audience });
+    identity = ticket.getPayload();
+  } catch {
+    return res.status(401).json({ error: 'Could not verify Google sign-in. Please try again.' });
+  }
+  if (!identity?.sub || identity.email_verified !== true || !validEmail(identity.email)) {
+    return res.status(401).json({ error: 'Use a verified Google email address.' });
+  }
+
+  // Google identifies the account by its subject, even if the email changes.
+  const db = req.app.locals.db;
+  const email = identity.email.trim().toLowerCase();
+  const existing = await db.query(`SELECT ${userFields} FROM users WHERE google_id = $1`, [identity.sub]);
+  if (existing.rows.length) return res.json(session(existing.rows[0]));
+
+  // Matching emails alone cannot grant access to a password account.
+  const conflict = await db.query('SELECT 1 FROM users WHERE lower(trim(email)) = $1', [email]);
+  if (conflict.rows.length) {
+    return res.status(409).json({ error: 'This email is already registered. Sign in with your password.' });
+  }
+  if (!profile) {
+    return res.json({
+      needsProfile: true, email, name: identity.given_name ?? '', surname: identity.family_name ?? '',
+    });
+  }
+  const { name, surname, phone, address } = profile;
+  const number = typeof phone === 'string' && normalisePhone(phone);
+  if (!number || ![name, surname, address].every(value => typeof value === 'string' && value.trim())) {
+    return res.status(400).json({ error: 'Enter your name, surname, valid phone number and address.' });
+  }
+  const { rows } = await db.query(`
+    INSERT INTO users (google_id, email, name, surname, phone, address)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT DO NOTHING RETURNING ${userFields}
+  `, [identity.sub, email, name.trim(), surname.trim(), number, address.trim()]);
+  if (!rows.length) return res.status(409).json({ error: 'Account already exists. Sign in again.' });
+  res.status(201).json(session(rows[0]));
+});
 
 router.post('/register', credentials, async (req, res) => {
   const { name, surname, email, password, phone, address } = req.body;
